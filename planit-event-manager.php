@@ -3,7 +3,7 @@
  * Plugin Name: PlanIt Event Manager
  * Plugin URI: https://wordpress.org/plugins/planit-event-manager
  * Description: A free event calendar plugin with calendar views (day, month), list view, venues, organizers, and more. Upgrade to Premium for advanced features!
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * License: GPL-2.0+
@@ -24,7 +24,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Current plugin version.
  */
-define( 'TWEC_VERSION', '1.0.0' );
+define( 'TWEC_VERSION', '1.0.1' );
 define( 'TWEC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TWEC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'TWEC_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
