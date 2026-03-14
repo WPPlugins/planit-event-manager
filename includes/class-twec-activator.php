@@ -43,6 +43,9 @@ class TWEC_Activator {
 
 		add_option( 'twec_settings', $default_options );
 
+		// Set install date for review request (only on first activation).
+		add_option( 'twec_install_date', time() );
+
 		// Set a flag to flush rewrite rules on next page load.
 		set_transient( 'twec_flush_rewrite_rules', 1, 60 );
 

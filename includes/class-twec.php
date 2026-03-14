@@ -62,6 +62,7 @@ class TWEC {
 		require_once TWEC_PLUGIN_DIR . 'includes/class-twec-widget.php';
 		require_once TWEC_PLUGIN_DIR . 'admin/class-twec-meta-boxes.php';
 		require_once TWEC_PLUGIN_DIR . 'includes/class-twec-search.php';
+		require_once TWEC_PLUGIN_DIR . 'includes/class-review-request.php';
 
 		// Premium features - only load if premium is available.
 		if ( TWEC_Premium::is_available( 'import' ) ) {
@@ -115,6 +116,9 @@ class TWEC {
 		// Initialize meta boxes only in admin.
 		// Use add_action to delay initialization until after activation.
 		$this->loader->add_action( 'admin_init', $this, 'init_meta_boxes', 1 );
+
+		// Initialize review request notice (admin only).
+		new TWEC_Review_Request();
 	}
 
 	/**

@@ -2,9 +2,9 @@
 Contributors: brelandr
 Tags: event calendar, event manager, events, calendar, booking
 Requires at least: 5.0
-Tested up to: 6.9.1
+Tested up to: 6.9.4
 Requires PHP: 7.2
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -129,6 +129,12 @@ Absolutely! The event calendar is fully responsive and works perfectly on all de
 WordPress 5.0 or higher and PHP 7.2 or higher. No external dependencies required for basic event calendar functionality. Google Maps integration requires a free Google Maps API key.
 
 == Changelog ==
+
+= 1.0.2 =
+* Tested with WordPress 6.9.4
+* Updated live preview blueprint for WordPress 6.9.4
+* Added review request notice - asks users for feedback after 7 days of usage
+* AJAX-based dismissal with Yes, No/Support, and Dismiss options
 
 = 1.0.1 =
 * Tested with WordPress 6.9.1
