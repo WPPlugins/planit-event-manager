@@ -1,0 +1,19 @@
+/**
+ * Block editor: PlanIt dynamic blocks (SSR preview + placeholders).
+ */
+
+.twec-block-editor-preview-placeholder {
+	box-sizing: border-box;
+	padding: 12px;
+	margin: 8px 0 0;
+	border: 1px dashed #c3c4c7;
+	border-radius: 2px;
+	background: #f6f7f7;
+}
+
+.twec-block-editor-preview-placeholder p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: #50575e;
+}

@@ -17,7 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Handles registration of events, venues, organizers, and related taxonomies.
  */
-class TWEC_Post_Types {
+if ( ! class_exists( 'TWEC_Post_Types' ) ) {
+	class TWEC_Post_Types {
 
 	/**
 	 * Register custom post types.
@@ -59,6 +60,8 @@ class TWEC_Post_Types {
 		);
 
 		register_post_type( 'twec_event', $args );
+
+		$this->register_twec_event_meta_for_rest();
 
 		// Register Venue post type.
 		$venue_labels = array(
@@ -111,6 +114,304 @@ class TWEC_Post_Types {
 		);
 
 		register_post_type( 'twec_organizer', $organizer_args );
+	}
+
+	/**
+	 * Register event meta for the REST API / block editor.
+	 *
+	 * Classic metaboxes rely on $_POST nonces on post.php saves. The block editor
+	 * persists `twec_event` primarily via PUT /wp/v2/twec_event/{id}, so meta must be
+	 * registered with show_in_rest or it will not update from the editor.
+	 *
+	 * @return void
+	 */
+	private function register_twec_event_meta_for_rest() {
+		$post_type = 'twec_event';
+
+		$edit_event = static function ( $allowed, $meta_key, $post_id ) {
+			$post_id = (int) $post_id;
+			if ( $post_id <= 0 ) {
+				return false;
+			}
+			return current_user_can( 'edit_post', $post_id ) && 'twec_event' === get_post_type( $post_id );
+		};
+
+		// Core event fields (TWEC_Meta_Boxes / save_event_meta).
+		$registered = array(
+			array(
+				'key'  => '_twec_event_all_day',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '0',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$s = is_scalar( $meta_value ) ? (string) $meta_value : '';
+						return in_array( $s, array( '0', '1' ), true ) ? $s : '0';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_start_date',
+				'args' => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+			array(
+				'key'  => '_twec_event_end_date',
+				'args' => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+			array(
+				'key'  => '_twec_event_start_time',
+				'args' => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+			array(
+				'key'  => '_twec_event_end_time',
+				'args' => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+			array(
+				'key'  => '_twec_event_venue',
+				'args' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => static function ( $meta_value ) {
+						return absint( $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_organizer',
+				'args' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => static function ( $meta_value ) {
+						return absint( $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_attendance',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => 'in_person',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$a = sanitize_text_field( (string) $meta_value );
+						return in_array( $a, array( 'in_person', 'online', 'mixed' ), true ) ? $a : 'in_person';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_virtual_url',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						return '' === trim( (string) $meta_value ) ? '' : esc_url_raw( (string) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_cost',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+			array(
+				'key'  => '_twec_event_website',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						return esc_url_raw( (string) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_timezone',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$tz = sanitize_text_field( (string) $meta_value );
+						if ( '' === $tz ) {
+							return '';
+						}
+						return in_array( $tz, planit_event_manager_get_timezone_identifiers(), true ) ? $tz : '';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_is_featured',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '0',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$s = is_scalar( $meta_value ) ? (string) $meta_value : '';
+						return in_array( $s, array( '0', '1' ), true ) ? $s : '0';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_event_capacity',
+				'args' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => static function ( $meta_value ) {
+						return max( 0, (int) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_is_recurring',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '0',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$s = is_scalar( $meta_value ) ? (string) $meta_value : '';
+						return in_array( $s, array( '0', '1' ), true ) ? $s : '0';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_type',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$t = sanitize_key( (string) $meta_value );
+						return in_array( $t, array( 'daily', 'weekly', 'monthly', 'yearly' ), true ) ? $t : '';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_interval',
+				'args' => array(
+					'type'              => 'integer',
+					'default'           => 1,
+					'sanitize_callback' => static function ( $meta_value ) {
+						$n = (int) $meta_value;
+						return max( 1, $n > 0 ? $n : 1 );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_end_date',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						return sanitize_text_field( (string) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_count',
+				'args' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => static function ( $meta_value ) {
+						return max( 0, (int) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_advanced',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '0',
+					'sanitize_callback' => static function ( $meta_value ) {
+						$s = is_scalar( $meta_value ) ? (string) $meta_value : '';
+						return in_array( $s, array( '0', '1' ), true ) ? $s : '0';
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_rrule',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						return sanitize_textarea_field( (string) $meta_value );
+					},
+				),
+			),
+			array(
+				'key'  => '_twec_recurrence_exdates',
+				'args' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => static function ( $meta_value ) {
+						return sanitize_textarea_field( (string) $meta_value );
+					},
+				),
+			),
+		);
+
+		foreach ( $registered as $row ) {
+			$key  = isset( $row['key'] ) ? (string) $row['key'] : '';
+			$opts = isset( $row['args'] ) && is_array( $row['args'] ) ? $row['args'] : array();
+			if ( '' === $key ) {
+				continue;
+			}
+			$args = array_merge(
+				array(
+					'single'         => true,
+					'auth_callback'  => $edit_event,
+					'show_in_rest'   => true,
+				),
+				$opts
+			);
+			register_post_meta( $post_type, $key, $args );
+		}
+
+		// Bundled config fields (serialized array keyed by slug); stored by TWEC_Custom_Fields::save_custom_fields().
+		register_post_meta(
+			$post_type,
+			'_twec_custom_fields',
+			array(
+				'single'            => true,
+				'type'              => 'object',
+				'default'           => array(),
+				'auth_callback'     => $edit_event,
+				'sanitize_callback' => static function ( $meta_value ) {
+					if ( ! is_array( $meta_value ) ) {
+						return array();
+					}
+					$out = array();
+					foreach ( $meta_value as $k => $v ) {
+						$kid = sanitize_key( (string) $k );
+						if ( '' === $kid ) {
+							continue;
+						}
+						$out[ $kid ] = is_scalar( $v ) ? sanitize_textarea_field( (string) $v ) : sanitize_textarea_field( wp_json_encode( $v ) );
+					}
+					return $out;
+				},
+				'show_in_rest'      => array(
+
+					/*
+					 * Expose as arbitrary string map for block/REST edits; avoid strict shape (field types vary).
+					 */
+					'schema' => array(
+						'type'                 => 'object',
+						'context'              => array( 'edit' ),
+						'additionalProperties' => array(
+							'type' => 'string',
+						),
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -179,6 +480,7 @@ class TWEC_Post_Types {
 			)
 		);
 	}
-}
+	}
+} // ! class_exists( 'TWEC_Post_Types' ).
 
 // Initialize post types - handled by TWEC class.

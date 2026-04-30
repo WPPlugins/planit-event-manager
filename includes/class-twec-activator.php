@@ -23,8 +23,12 @@ class TWEC_Activator {
 	 * Activate the plugin.
 	 */
 	public static function activate() {
+		require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-payment-log.php';
+		TWEC_Payment_Log::install();
+		update_option( TWEC_Payment_Log::OPTION_VERSION, TWEC_Payment_Log::DB_VERSION );
+
 		// Register post types first.
-		require_once TWEC_PLUGIN_DIR . 'includes/class-twec-post-types.php';
+		require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-post-types.php';
 		$post_types = new TWEC_Post_Types();
 		$post_types->register_post_types();
 		$post_types->register_taxonomies();

@@ -36,10 +36,10 @@
             }
         }, 100);
 
-        // Handle recurring event checkbox
+        // Handle recurring event checkbox (shows Repeat / Every / end controls in the sidebar meta box).
         $('#twec_is_recurring').on('change', function() {
             $('#twec-recurring-options').toggle($(this).is(':checked'));
-        });
+        }).trigger('change');
 
         // Handle recurrence type change
         $('#twec_recurrence_type').on('change', function() {

@@ -25,9 +25,9 @@ class TWEC_Admin {
 	public function enqueue_styles() {
 		wp_enqueue_style(
 			'twec-admin',
-			TWEC_PLUGIN_URL . 'admin/css/twec-admin.css',
+			PLANIT_EVENT_MANAGER_URL . 'admin/css/twec-admin.css',
 			array(),
-			TWEC_VERSION,
+			PLANIT_EVENT_MANAGER_VERSION,
 			'all'
 		);
 	}
@@ -40,12 +40,30 @@ class TWEC_Admin {
 	public function enqueue_scripts( $hook ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Required by WordPress hook signature.
 		global $post_type;
 
-		if ( 'twec_event' === $post_type || 'twec_venue' === $post_type || 'twec_organizer' === $post_type ) {
+		$editor_types = array( 'twec_event', 'twec_venue', 'twec_organizer' );
+		$screen       = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		$ptype        = '';
+
+		if ( $screen && ! empty( $screen->post_type ) ) {
+			$ptype = (string) $screen->post_type;
+		} elseif ( is_string( $post_type ) && '' !== $post_type ) {
+			$ptype = $post_type;
+		} elseif ( isset( $_GET['post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
+			$ptype = sanitize_key( wp_unslash( $_GET['post_type'] ) );
+		} elseif ( isset( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
+			$edit_id = absint( wp_unslash( $_GET['post'] ) );
+			$edited  = $edit_id ? get_post_type( $edit_id ) : '';
+			if ( is_string( $edited ) && '' !== $edited ) {
+				$ptype = $edited;
+			}
+		}
+
+		if ( $ptype && in_array( $ptype, $editor_types, true ) ) {
 			wp_enqueue_script(
 				'twec-admin',
-				TWEC_PLUGIN_URL . 'admin/js/twec-admin.js',
+				PLANIT_EVENT_MANAGER_URL . 'admin/js/twec-admin.js',
 				array( 'jquery' ),
-				TWEC_VERSION,
+				PLANIT_EVENT_MANAGER_VERSION,
 				true
 			);
 		}
@@ -55,9 +73,9 @@ class TWEC_Admin {
 		if ( $screen && 'twec_event_page_twec-settings' === $screen->id ) {
 			wp_enqueue_script(
 				'twec-admin',
-				TWEC_PLUGIN_URL . 'admin/js/twec-admin.js',
+				PLANIT_EVENT_MANAGER_URL . 'admin/js/twec-admin.js',
 				array( 'jquery' ),
-				TWEC_VERSION,
+				PLANIT_EVENT_MANAGER_VERSION,
 				true
 			);
 			wp_localize_script(
@@ -78,9 +96,10 @@ class TWEC_Admin {
 	 */
 	public function add_plugin_action_links( $links ) {
 		$settings_link = '<a href="' . esc_url( admin_url( 'edit.php?post_type=twec_event&page=twec-settings' ) ) . '">' . esc_html__( 'Settings', 'planit-event-manager' ) . '</a>';
+		$docs_link     = '<a href="' . esc_url( admin_url( 'edit.php?post_type=twec_event&page=twec-documentation' ) ) . '">' . esc_html__( 'Documentation', 'planit-event-manager' ) . '</a>';
 		$upgrade_link  = '<a href="' . esc_url( TWEC_Premium::UPGRADE_URL ) . '" target="_blank" rel="noopener" style="color: #f56e28; font-weight: 600;">' . esc_html__( 'Upgrade to Premium', 'planit-event-manager' ) . '</a>';
 
-		array_unshift( $links, $settings_link );
+		array_unshift( $links, $settings_link, $docs_link );
 		$links[] = $upgrade_link;
 
 		return $links;
@@ -94,7 +113,7 @@ class TWEC_Admin {
 	 * @return array Modified links.
 	 */
 	public function add_plugin_row_meta( $links, $file ) {
-		if ( TWEC_PLUGIN_BASENAME === $file ) {
+		if ( PLANIT_EVENT_MANAGER_BASENAME === $file ) {
 			// Add View Details link in row meta - only show if plugin is in WordPress.org repository.
 			// For now, we'll add a link to the plugin's readme/support page.
 			$view_details_url  = admin_url( 'plugin-install.php?tab=plugin-information&plugin=planit-event-manager&TB_iframe=true&width=600&height=550' );
@@ -102,9 +121,10 @@ class TWEC_Admin {
 
 			array_unshift( $links, $view_details_link );
 
-			// Add documentation link (will work once plugin is in repository).
-			$docs_link = '<a href="' . esc_url( 'https://wordpress.org/plugins/planit-event-manager/' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Documentation', 'planit-event-manager' ) . '</a>';
-			$links[]   = $docs_link;
+			$docs_link  = '<a href="' . esc_url( admin_url( 'edit.php?post_type=twec_event&page=twec-documentation' ) ) . '">' . esc_html__( 'Documentation', 'planit-event-manager' ) . '</a>';
+			$wporg_link = '<a href="' . esc_url( 'https://wordpress.org/plugins/planit-event-manager/' ) . '" target="_blank" rel="noopener">' . esc_html__( 'WordPress.org plugin page', 'planit-event-manager' ) . '</a>';
+			$links[]    = $docs_link;
+			$links[]    = $wporg_link;
 		}
 
 		return $links;
@@ -125,12 +145,50 @@ class TWEC_Admin {
 
 		add_submenu_page(
 			'edit.php?post_type=twec_event',
+			__( 'PlanIt Event Manager Documentation', 'planit-event-manager' ),
+			__( 'Documentation', 'planit-event-manager' ),
+			(string) apply_filters( 'twec_manage_documentation_cap', 'manage_options' ),
+			'twec-documentation',
+			array( $this, 'display_documentation_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=twec_event',
 			__( 'Event Calendar Diagnostics', 'planit-event-manager' ),
 			__( 'Diagnostics', 'planit-event-manager' ),
 			'manage_options',
 			'twec-diagnostics',
 			array( $this, 'display_diagnostics_page' )
 		);
+
+		add_submenu_page(
+			'edit.php?post_type=twec_event',
+			__( 'PlanIt Payments', 'planit-event-manager' ),
+			__( 'Payments', 'planit-event-manager' ),
+			(string) apply_filters( 'twec_manage_payment_log_cap', 'manage_options' ),
+			'twec-payments',
+			array( $this, 'display_payment_log_page' )
+		);
+
+		add_submenu_page(
+			'edit.php?post_type=twec_event',
+			__( 'PlanIt Emails', 'planit-event-manager' ),
+			__( 'Emails', 'planit-event-manager' ),
+			(string) apply_filters( 'twec_manage_emails_cap', 'manage_options' ),
+			'twec-emails',
+			array( $this, 'display_emails_page' )
+		);
+
+		if ( class_exists( 'WooCommerce' ) && class_exists( 'TWEC_WooCommerce' ) && TWEC_WooCommerce::is_feature_enabled() ) {
+			add_submenu_page(
+				'edit.php?post_type=twec_event',
+				__( 'Woo ticket orders', 'planit-event-manager' ),
+				__( 'Woo ticket orders', 'planit-event-manager' ),
+				'manage_woocommerce',
+				'twec-wc-ticket-orders',
+				array( $this, 'display_wc_ticket_orders_page' )
+			);
+		}
 
 		// Add upgrade menu item.
 		add_submenu_page(
@@ -144,10 +202,61 @@ class TWEC_Admin {
 	}
 
 	/**
+	 * Display in-admin documentation (tabbed).
+	 *
+	 * @return void
+	 */
+	public function display_documentation_page() {
+		if ( ! current_user_can( (string) apply_filters( 'twec_manage_documentation_cap', 'manage_options' ) ) ) {
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'planit-event-manager' ), 403 );
+		}
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-documentation.php';
+	}
+
+	/**
 	 * Display upgrade page.
 	 */
 	public function display_upgrade_page() {
-		include TWEC_PLUGIN_DIR . 'admin/partials/twec-admin-upgrade.php';
+		include PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-upgrade.php';
+	}
+
+	/**
+	 * Payment history (Stripe / PayPal rows).
+	 *
+	 * @return void
+	 */
+	public function display_payment_log_page() {
+		if ( ! current_user_can( (string) apply_filters( 'twec_manage_payment_log_cap', 'manage_options' ) ) ) {
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'planit-event-manager' ), 403 );
+		}
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-payments.php';
+	}
+
+	/**
+	 * Configure reminder + receipt email copy.
+	 *
+	 * @return void
+	 */
+	public function display_emails_page() {
+		if ( ! current_user_can( (string) apply_filters( 'twec_manage_emails_cap', 'manage_options' ) ) ) {
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'planit-event-manager' ), 403 );
+		}
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-emails.php';
+	}
+
+	/**
+	 * WooCommerce orders filtered by linked event ticket product.
+	 *
+	 * @return void
+	 */
+	public function display_wc_ticket_orders_page() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You do not have permission to access this page.', 'planit-event-manager' ), 403 );
+		}
+		if ( ! class_exists( 'WooCommerce' ) || ! class_exists( 'TWEC_WooCommerce' ) ) {
+			wp_die( esc_html__( 'WooCommerce is not active.', 'planit-event-manager' ), 403 );
+		}
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-wc-ticket-orders.php';
 	}
 
 	/**
@@ -162,14 +271,32 @@ class TWEC_Admin {
 			)
 		);
 
-		// Add flush rewrite rules button.
-		// Check capability first (authorization), then nonce (CSRF protection).
+		/**
+		 * Allow the Emails screen to submit with a custom capability via `twec_manage_emails_cap`
+		 * without granting full `manage_options`.
+		 *
+		 * @param string $required Default capability required to save PlanIt settings.
+		 */
+		add_filter(
+			'option_page_capability_twec_settings_group',
+			function ( $required ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Missed -- options.php verifies nonce before capability filter runs.
+				if ( isset( $_POST['twec_settings']['_twec_emails_form'] ) ) {
+					return apply_filters( 'twec_manage_emails_cap', is_string( $required ) ? $required : 'manage_options' );
+				}
+				return $required;
+			},
+			5,
+			1
+		);
+
+		// Add flush rewrite rules button. Nonce verification first, then capability (authorization).
 		if ( isset( $_POST['twec_flush_rewrite_rules'] ) ) {
+			if ( ! check_admin_referer( 'twec_flush_rewrite_rules', '_wpnonce', false ) ) {
+				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
+			}
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ) );
-			}
-			if ( ! check_admin_referer( 'twec_flush_rewrite_rules' ) ) {
-				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
 			}
 			flush_rewrite_rules();
 			add_settings_error( 'twec_settings', 'twec_flush_success', esc_html__( 'Permalink structure flushed successfully. Event pages should now work correctly.', 'planit-event-manager' ), 'updated' );
@@ -179,39 +306,35 @@ class TWEC_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Download link verified via capability check and nonce in URL.
 		$action = isset( $_GET['action'] ) ? sanitize_text_field( wp_unslash( $_GET['action'] ) ) : '';
 		if ( 'twec_download_csv_template' === $action ) {
-			// Check user capabilities first (authorization).
+			// Verify nonce first (CSRF), then capability (authorization).
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
+			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( wp_unslash( $_GET['_wpnonce'] ), 'twec_download_csv_template' ) ) {
+				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
+			}
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ) );
-			}
-			// Verify nonce (required for CSRF protection).
-			// Note: Nonces should NOT be sanitized with sanitize_text_field() as it can modify the value.
-			// Verify nonce. Must sanitize with sanitize_text_field() because wp_verify_nonce() is pluggable.
-			if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'twec_download_csv_template' ) ) {
-				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
 			}
 			$this->download_csv_template();
 		}
 
-		// Handle test events creation.
-		// Check capability first (authorization), then nonce (CSRF protection).
+		// Handle test events creation. Nonce verification first, then capability.
 		if ( isset( $_POST['twec_create_test_events'] ) ) {
+			if ( ! check_admin_referer( 'twec_create_test_events', '_wpnonce', false ) ) {
+				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
+			}
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ) );
-			}
-			if ( ! check_admin_referer( 'twec_create_test_events' ) ) {
-				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
 			}
 			$this->create_test_events();
 		}
 
-		// Handle test events deletion.
-		// Check capability first (authorization), then nonce (CSRF protection).
+		// Handle test events deletion. Nonce verification first, then capability.
 		if ( isset( $_POST['twec_delete_test_events'] ) ) {
+			if ( ! check_admin_referer( 'twec_delete_test_events', '_wpnonce', false ) ) {
+				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
+			}
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ) );
-			}
-			if ( ! check_admin_referer( 'twec_delete_test_events' ) ) {
-				wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
 			}
 			$this->delete_test_events();
 		}
@@ -352,8 +475,8 @@ class TWEC_Admin {
 		);
 
 		$deleted_count = 0;
-		foreach ( $test_events as $event ) {
-			if ( wp_delete_post( $event->ID, true ) ) {
+		foreach ( $test_events as $event_id ) {
+			if ( wp_delete_post( (int) $event_id, true ) ) {
 				++$deleted_count;
 			}
 		}
@@ -469,7 +592,7 @@ class TWEC_Admin {
 		global $twec_admin_instance;
 		$twec_admin_instance = $this;
 
-		require_once TWEC_PLUGIN_DIR . 'admin/partials/twec-admin-settings.php';
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings.php';
 	}
 
 	/**
@@ -479,16 +602,24 @@ class TWEC_Admin {
 	 * @return array Sanitized settings.
 	 */
 	public function sanitize_settings( $input ) {
-		// 1. Add permission check using current_user_can('manage_options').
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return get_option( 'twec_settings', array() ); // Return existing settings if no permission.
+		$input    = is_array( $input ) ? $input : array();
+		$previous = (array) get_option( 'twec_settings', array() );
+
+		$emails_cap     = (string) apply_filters( 'twec_manage_emails_cap', 'manage_options' );
+		$is_emails_form = ! empty( $input['_twec_emails_form'] );
+		$can_options    = current_user_can( 'manage_options' );
+		$can_emails_cap = current_user_can( $emails_cap );
+
+		if ( ! $can_options ) {
+			if ( $is_emails_form && $can_emails_cap ) {
+				return array_merge( $previous, $this->sanitize_email_only_settings_fields( $input ) );
+			}
+			return $previous;
 		}
 
-		// 2. Add unique nonce check using check_admin_referer.
-		// Note: WordPress Settings API handles nonce via settings_fields(), but explicit check for WordPress.org compliance.
-		if ( ! check_admin_referer( 'twec_settings_group-options' ) ) {
-			return get_option( 'twec_settings', array() ); // Return existing settings if nonce fails.
-		}
+		// Do not call check_admin_referer() here: it can invoke wp_nonce_ays / die, and the option sanitize
+		// callback may run in non-form contexts. CSRF for the options form is handled in wp-admin/options.php
+		// when option_page and _wpnonce are present.
 
 		$sanitized = array();
 
@@ -506,13 +637,326 @@ class TWEC_Admin {
 			$sanitized['google_maps_api_key'] = sanitize_text_field( wp_unslash( $input['google_maps_api_key'] ) );
 		}
 
-		return $sanitized;
+		if ( isset( $input['seo_json_ld'] ) ) {
+			$j                        = sanitize_text_field( wp_unslash( $input['seo_json_ld'] ) );
+			$sanitized['seo_json_ld'] = in_array( $j, array( 'yes', 'no' ), true ) ? $j : 'yes';
+		} else {
+			$sanitized['seo_json_ld'] = 'yes';
+		}
+
+		if ( isset( $input['seo_og'] ) ) {
+			$o                   = sanitize_text_field( wp_unslash( $input['seo_og'] ) );
+			$sanitized['seo_og'] = in_array( $o, array( 'yes', 'no' ), true ) ? $o : 'yes';
+		} else {
+			$sanitized['seo_og'] = 'yes';
+		}
+
+		if ( isset( $input['seo_json_ld_graph'] ) ) {
+			$g                              = sanitize_text_field( wp_unslash( $input['seo_json_ld_graph'] ) );
+			$sanitized['seo_json_ld_graph'] = in_array( $g, array( 'yes', 'no' ), true ) ? $g : 'no';
+		}
+
+		if ( isset( $input['hierarchical_event_urls'] ) ) {
+			$h                                    = sanitize_text_field( wp_unslash( $input['hierarchical_event_urls'] ) );
+			$sanitized['hierarchical_event_urls'] = in_array( $h, array( 'yes', 'no' ), true ) ? $h : 'no';
+		}
+
+		if ( isset( $input['seo_breadcrumb_json_ld'] ) ) {
+			$b                                   = sanitize_text_field( wp_unslash( $input['seo_breadcrumb_json_ld'] ) );
+			$sanitized['seo_breadcrumb_json_ld'] = in_array( $b, array( 'yes', 'no' ), true ) ? $b : 'yes';
+		} else {
+			$sanitized['seo_breadcrumb_json_ld'] = 'yes';
+		}
+
+		if ( isset( $input['calendar_interactivity'] ) ) {
+			$c                                   = sanitize_text_field( wp_unslash( $input['calendar_interactivity'] ) );
+			$sanitized['calendar_interactivity'] = in_array( $c, array( 'yes', 'no' ), true ) ? $c : 'yes';
+		} else {
+			$sanitized['calendar_interactivity'] = 'yes';
+		}
+
+		if ( isset( $input['cookieless_view_counter'] ) ) {
+			$v                                    = sanitize_text_field( wp_unslash( $input['cookieless_view_counter'] ) );
+			$sanitized['cookieless_view_counter'] = in_array( $v, array( 'yes', 'no' ), true ) ? $v : 'no';
+		} else {
+			$sanitized['cookieless_view_counter'] = 'no';
+		}
+		if ( isset( $input['payment_gateway'] ) ) {
+			$g                            = sanitize_text_field( wp_unslash( $input['payment_gateway'] ) );
+			$sanitized['payment_gateway'] = in_array( $g, array( 'none', 'stripe', 'paypal' ), true ) ? $g : 'none';
+		}
+		if ( isset( $input['payment_mode'] ) ) {
+			$pm                        = sanitize_text_field( wp_unslash( $input['payment_mode'] ) );
+			$sanitized['payment_mode'] = in_array( $pm, array( 'test', 'live' ), true ) ? $pm : 'test';
+		}
+
+		$stripe_str = function ( $k ) use ( $input, $previous ) {
+			if ( ! isset( $input[ $k ] ) ) {
+				return null;
+			}
+			$v = (string) wp_unslash( $input[ $k ] );
+			if ( '' === $v && isset( $previous[ $k ] ) && is_string( $previous[ $k ] ) ) {
+				return (string) $previous[ $k ];
+			}
+			return $v;
+		};
+
+		$p = $stripe_str( 'stripe_test_publishable_key' );
+		if ( null !== $p ) {
+			$sanitized['stripe_test_publishable_key'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'stripe_test_secret_key' );
+		if ( null !== $p ) {
+			$sanitized['stripe_test_secret_key'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'stripe_live_publishable_key' );
+		if ( null !== $p ) {
+			$sanitized['stripe_live_publishable_key'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'stripe_live_secret_key' );
+		if ( null !== $p ) {
+			$sanitized['stripe_live_secret_key'] = sanitize_text_field( $p );
+		}
+		if ( isset( $input['stripe_webhook_secret'] ) ) {
+			$w = (string) wp_unslash( $input['stripe_webhook_secret'] );
+			if ( '' === $w && ! empty( $previous['stripe_webhook_secret'] ) ) {
+				$sanitized['stripe_webhook_secret'] = (string) $previous['stripe_webhook_secret'];
+			} elseif ( '' !== $w ) {
+				$w2 = sanitize_text_field( $w );
+				if ( 0 === strpos( $w2, 'whsec_' ) ) {
+					$sanitized['stripe_webhook_secret'] = $w2;
+				} elseif ( ! empty( $previous['stripe_webhook_secret'] ) && $w2 === (string) $previous['stripe_webhook_secret'] ) {
+					$sanitized['stripe_webhook_secret'] = (string) $previous['stripe_webhook_secret'];
+				}
+			}
+		}
+		if ( isset( $input['stripe_feature_price_minor'] ) ) {
+			$sanitized['stripe_feature_price_minor'] = max( 0, (int) wp_unslash( $input['stripe_feature_price_minor'] ) );
+		}
+		if ( isset( $input['stripe_currency'] ) ) {
+			$c                            = strtolower( preg_replace( '/[^a-z]/', '', (string) wp_unslash( $input['stripe_currency'] ) ) );
+			$sanitized['stripe_currency'] = 3 === strlen( $c ) ? $c : 'usd';
+		}
+		if ( isset( $input['stripe_product_name'] ) ) {
+			$sanitized['stripe_product_name'] = sanitize_text_field( wp_unslash( $input['stripe_product_name'] ) );
+		}
+		if ( isset( $input['stripe_checkout_success_url'] ) ) {
+			$u                                        = trim( (string) wp_unslash( $input['stripe_checkout_success_url'] ) );
+			$sanitized['stripe_checkout_success_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
+		}
+		if ( isset( $input['stripe_checkout_cancel_url'] ) ) {
+			$u                                       = trim( (string) wp_unslash( $input['stripe_checkout_cancel_url'] ) );
+			$sanitized['stripe_checkout_cancel_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
+		}
+		$p = $stripe_str( 'paypal_test_client_id' );
+		if ( null !== $p ) {
+			$sanitized['paypal_test_client_id'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'paypal_test_client_secret' );
+		if ( null !== $p ) {
+			$sanitized['paypal_test_client_secret'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'paypal_live_client_id' );
+		if ( null !== $p ) {
+			$sanitized['paypal_live_client_id'] = sanitize_text_field( $p );
+		}
+		$p = $stripe_str( 'paypal_live_client_secret' );
+		if ( null !== $p ) {
+			$sanitized['paypal_live_client_secret'] = sanitize_text_field( $p );
+		}
+		if ( isset( $input['paypal_webhook_id'] ) ) {
+			$sanitized['paypal_webhook_id'] = sanitize_text_field( wp_unslash( (string) $input['paypal_webhook_id'] ) );
+		}
+		if ( isset( $input['paypal_checkout_success_url'] ) ) {
+			$u                                        = trim( (string) wp_unslash( $input['paypal_checkout_success_url'] ) );
+			$sanitized['paypal_checkout_success_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
+		}
+		if ( isset( $input['paypal_checkout_cancel_url'] ) ) {
+			$u                                       = trim( (string) wp_unslash( $input['paypal_checkout_cancel_url'] ) );
+			$sanitized['paypal_checkout_cancel_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
+		}
+		$sanitized['woocommerce_tickets_enabled']              = ( ! empty( $input['woocommerce_tickets_enabled'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_cta_list']              = ( ! empty( $input['woocommerce_ticket_cta_list'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_cta_calendar']          = ( ! empty( $input['woocommerce_ticket_cta_calendar'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_require_buyer_details'] = ( ! empty( $input['woocommerce_ticket_require_buyer_details'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_show_view_cart']        = ( ! empty( $input['woocommerce_ticket_show_view_cart'] ) ) ? 'yes' : 'no';
+		if ( isset( $input['woocommerce_ticket_btn_style'] ) ) {
+			$st                                        = strtolower( sanitize_key( (string) wp_unslash( $input['woocommerce_ticket_btn_style'] ) ) );
+			$sanitized['woocommerce_ticket_btn_style'] = in_array( $st, array( 'theme', 'solid', 'outline', 'custom' ), true ) ? $st : 'solid';
+		}
+		if ( isset( $input['woocommerce_ticket_btn_primary_bg'] ) ) {
+			$h = strtolower( trim( (string) wp_unslash( $input['woocommerce_ticket_btn_primary_bg'] ) ) );
+			$v = sanitize_hex_color( $h );
+			$sanitized['woocommerce_ticket_btn_primary_bg'] = ( is_string( $v ) && '' !== $v ) ? $v : '#2271b1';
+		}
+		if ( isset( $input['woocommerce_ticket_btn_primary_text'] ) ) {
+			$h = strtolower( trim( (string) wp_unslash( $input['woocommerce_ticket_btn_primary_text'] ) ) );
+			$v = sanitize_hex_color( $h );
+			$sanitized['woocommerce_ticket_btn_primary_text'] = ( is_string( $v ) && '' !== $v ) ? $v : '#ffffff';
+		}
+		if ( isset( $input['woocommerce_ticket_btn_radius'] ) ) {
+			$sanitized['woocommerce_ticket_btn_radius'] = max( 0, min( 32, (int) wp_unslash( $input['woocommerce_ticket_btn_radius'] ) ) );
+		}
+		if ( isset( $input['woocommerce_ticket_btn_secondary_mode'] ) ) {
+			$m = sanitize_key( (string) wp_unslash( $input['woocommerce_ticket_btn_secondary_mode'] ) );
+			$sanitized['woocommerce_ticket_btn_secondary_mode'] = in_array( $m, array( 'outline', 'ghost', 'muted' ), true ) ? $m : 'outline';
+		}
+		$sanitized['event_reminders_enabled'] = ( ! empty( $input['event_reminders_enabled'] ) ) ? 'yes' : 'no';
+		if ( isset( $input['reminder_offset_hours'] ) ) {
+			$ro                                 = max( 1, min( 168, (int) wp_unslash( $input['reminder_offset_hours'] ) ) );
+			$sanitized['reminder_offset_hours'] = $ro;
+		}
+
+		if ( $is_emails_form ) {
+			$sanitized = array_merge( $sanitized, $this->sanitize_email_only_settings_fields( $input ) );
+		}
+
+		$merged = array_merge( $previous, $sanitized );
+		if ( isset( $sanitized['hierarchical_event_urls'] ) && isset( $previous['hierarchical_event_urls'] ) && $sanitized['hierarchical_event_urls'] !== $previous['hierarchical_event_urls'] ) {
+			$merged['_twec_flush_rewrite_flag'] = 1;
+		}
+		if ( class_exists( 'TWEC_Reminders' ) && is_callable( array( 'TWEC_Reminders', 'sync_for_settings' ) ) ) {
+			TWEC_Reminders::sync_for_settings( $merged );
+		}
+		return $merged;
 	}
 
 	/**
 	 * Display diagnostics page.
 	 */
 	public function display_diagnostics_page() {
-		require_once TWEC_PLUGIN_DIR . 'admin/partials/twec-admin-diagnostics.php';
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-diagnostics.php';
+	}
+
+	/**
+	 * Add a Duplicate link to the event list table.
+	 *
+	 * @param string[] $actions Post row actions.
+	 * @param WP_Post  $post    The post.
+	 * @return string[]
+	 */
+	public function event_duplicate_row_action( $actions, $post ) {
+		if ( 'twec_event' !== $post->post_type || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return $actions;
+		}
+		$url                       = wp_nonce_url(
+			add_query_arg(
+				array(
+					'post_type'      => 'twec_event',
+					'twec_duplicate' => (int) $post->ID,
+				),
+				admin_url( 'edit.php' )
+			),
+			'twec_duplicate_event_' . (int) $post->ID
+		);
+		$actions['twec_duplicate'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Duplicate', 'planit-event-manager' ) . '</a>';
+		return $actions;
+	}
+
+	/**
+	 * Duplicate a published or draft event into a new draft, copying meta. Adjusts start/end by 7 days when parsable.
+	 *
+	 * @return void
+	 */
+	public function handle_event_duplicate() {
+		if ( ! isset( $_GET['twec_duplicate'] ) || ! is_admin() ) {
+			return;
+		}
+		$id = absint( wp_unslash( $_GET['twec_duplicate'] ) );
+		if ( ! $id ) {
+			wp_die( esc_html__( 'Invalid event.', 'planit-event-manager' ), esc_html__( 'Duplicate event', 'planit-event-manager' ), array( 'response' => 403 ) );
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET action verified below with intent-specific nonce.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
+		if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( wp_unslash( $_GET['_wpnonce'] ), 'twec_duplicate_event_' . $id ) ) {
+			wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ), esc_html__( 'Duplicate event', 'planit-event-manager' ), array( 'response' => 403 ) );
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ), esc_html__( 'Duplicate event', 'planit-event-manager' ), array( 'response' => 403 ) );
+		}
+		$original = get_post( $id );
+		if ( ! $original || 'twec_event' !== $original->post_type ) {
+			return;
+		}
+
+		$new_id = wp_insert_post(
+			array(
+				'post_title'   => sprintf(
+					/* translators: %s: original event title */
+					__( 'Copy of %s', 'planit-event-manager' ),
+					$original->post_title
+				),
+				'post_content' => $original->post_content,
+				'post_excerpt' => $original->post_excerpt,
+				'post_status'  => 'draft',
+				'post_type'    => 'twec_event',
+			),
+			true
+		);
+		if ( is_wp_error( $new_id ) || ! $new_id ) {
+			return;
+		}
+
+		$all_meta = get_post_custom( $id );
+		foreach ( $all_meta as $key => $values ) {
+			if ( in_array( $key, array( '_edit_lock', '_edit_last' ), true ) ) {
+				continue;
+			}
+			if ( is_array( $values ) ) {
+				foreach ( $values as $val ) {
+					add_post_meta( $new_id, $key, maybe_unserialize( $val ) );
+				}
+			}
+		}
+
+		$start = get_post_meta( $new_id, '_twec_event_start_date', true );
+		$end   = get_post_meta( $new_id, '_twec_event_end_date', true );
+		if ( $start ) {
+			$ts = strtotime( $start );
+			if ( $ts ) {
+				$start_new = gmdate( 'Y-m-d H:i:s', strtotime( '+7 days', $ts ) );
+				update_post_meta( $new_id, '_twec_event_start_date', $start_new );
+			}
+		}
+		if ( $end ) {
+			$ts2 = strtotime( $end );
+			if ( $ts2 ) {
+				$end_new = gmdate( 'Y-m-d H:i:s', strtotime( '+7 days', $ts2 ) );
+				update_post_meta( $new_id, '_twec_event_end_date', $end_new );
+			}
+		}
+
+		wp_delete_post_meta( $new_id, '_twec_is_test_event' );
+
+		wp_safe_redirect( get_edit_post_link( (int) $new_id, 'raw' ) );
+		exit;
+	}
+
+	/**
+	 * Sanitize PlanIt Email settings page fields (stored in twec_settings).
+	 *
+	 * @param array<string,mixed> $input Raw settings input.
+	 * @return array<string,mixed>
+	 */
+	private function sanitize_email_only_settings_fields( array $input ) {
+		$out = array();
+		if ( isset( $input['reminder_email_subject'] ) ) {
+			$out['reminder_email_subject'] = sanitize_text_field( wp_unslash( (string) $input['reminder_email_subject'] ) );
+		}
+		if ( isset( $input['reminder_email_body_html'] ) ) {
+			$out['reminder_email_body_html'] = wp_kses_post( wp_unslash( (string) $input['reminder_email_body_html'] ) );
+		}
+		$out['payment_receipt_enabled'] = ( ! empty( $input['payment_receipt_enabled'] ) && 'yes' === (string) $input['payment_receipt_enabled'] ) ? 'yes' : 'no';
+		if ( isset( $input['payment_receipt_subject'] ) ) {
+			$out['payment_receipt_subject'] = sanitize_text_field( wp_unslash( (string) $input['payment_receipt_subject'] ) );
+		}
+		if ( isset( $input['payment_receipt_body_html'] ) ) {
+			$out['payment_receipt_body_html'] = wp_kses_post( wp_unslash( (string) $input['payment_receipt_body_html'] ) );
+		}
+		if ( isset( $input['payment_receipt_bcc_admin'] ) ) {
+			$bcc                              = sanitize_email( wp_unslash( (string) $input['payment_receipt_bcc_admin'] ) );
+			$out['payment_receipt_bcc_admin'] = ( '' !== $bcc && is_email( $bcc ) ) ? $bcc : '';
+		}
+		return $out;
 	}
 }

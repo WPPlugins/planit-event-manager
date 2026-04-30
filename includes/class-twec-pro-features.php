@@ -77,8 +77,8 @@ class TWEC_Pro_Features {
 	 * @param int $post_id Post ID.
 	 */
 	public function save_featured_meta( $post_id ) {
-		// Verify nonce. Must sanitize with sanitize_text_field() because wp_verify_nonce() is pluggable.
-		if ( ! isset( $_POST['twec_featured_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['twec_featured_nonce'] ) ), 'twec_save_featured' ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
+		if ( ! isset( $_POST['twec_featured_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['twec_featured_nonce'] ), 'twec_save_featured' ) ) {
 			return;
 		}
 

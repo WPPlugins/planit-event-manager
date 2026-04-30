@@ -42,26 +42,34 @@ get_header();
 						<div class="twec-event-date-time">
 							<strong><?php esc_html_e( 'Date & Time:', 'planit-event-manager' ); ?></strong>
 							<?php
-							// Handle timezone.
-							$display_timezone = $event_timezone ? $event_timezone : wp_timezone_string();
-							$timezone_obj     = new DateTimeZone( $display_timezone );
-							$start_dt         = new DateTime( $start_date, $timezone_obj );
-							$end_dt           = $end_date ? new DateTime( $end_date, $timezone_obj ) : null;
+							try {
+								// Handle timezone.
+								$display_timezone = $event_timezone ? $event_timezone : wp_timezone_string();
+								$timezone_obj     = new DateTimeZone( $display_timezone );
+								$start_dt         = new DateTime( $start_date, $timezone_obj );
+								$end_dt           = $end_date ? new DateTime( $end_date, $timezone_obj ) : null;
 
-							if ( $all_day ) {
-								echo esc_html( $start_dt->format( get_option( 'date_format' ) ) );
-								if ( $end_dt && $start_dt->format( 'Y-m-d' ) !== $end_dt->format( 'Y-m-d' ) ) {
-									echo ' - ' . esc_html( $end_dt->format( get_option( 'date_format' ) ) );
+								if ( $all_day ) {
+									echo esc_html( $start_dt->format( get_option( 'date_format' ) ) );
+									if ( $end_dt && $start_dt->format( 'Y-m-d' ) !== $end_dt->format( 'Y-m-d' ) ) {
+										echo ' - ' . esc_html( $end_dt->format( get_option( 'date_format' ) ) );
+									}
+									echo ' <span class="twec-all-day">(' . esc_html__( 'All Day', 'planit-event-manager' ) . ')</span>';
+								} else {
+									echo esc_html( $start_dt->format( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+									if ( $end_dt ) {
+										echo ' - ' . esc_html( $end_dt->format( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+									}
 								}
-								echo ' <span class="twec-all-day">(' . esc_html__( 'All Day', 'planit-event-manager' ) . ')</span>';
-							} else {
-								echo esc_html( $start_dt->format( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
-								if ( $end_dt ) {
-									echo ' - ' . esc_html( $end_dt->format( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+								if ( $event_timezone ) {
+									echo ' <span class="twec-timezone">(' . esc_html( $event_timezone ) . ')</span>';
 								}
-							}
-							if ( $event_timezone ) {
-								echo ' <span class="twec-timezone">(' . esc_html( $event_timezone ) . ')</span>';
+							} catch ( Exception $e ) {
+								echo '<span class="twec-event-datetime-raw">' . esc_html( (string) $start_date );
+								if ( $end_date ) {
+									echo ' — ' . esc_html( (string) $end_date );
+								}
+								echo '</span>';
 							}
 							?>
 						</div>
@@ -73,6 +81,12 @@ get_header();
 							<?php echo esc_html( $event_cost ); ?>
 						</div>
 					<?php endif; ?>
+
+					<?php
+					if ( class_exists( 'TWEC_WooCommerce', false ) ) {
+						echo TWEC_WooCommerce::get_list_ticket_cta_html( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method returns escaped HTML.
+					}
+					?>
 					
 					<?php if ( $event_website ) : ?>
 						<div class="twec-event-website">
@@ -80,6 +94,16 @@ get_header();
 							<a href="<?php echo esc_url( $event_website ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $event_website ); ?></a>
 						</div>
 					<?php endif; ?>
+
+					<?php if ( has_post_thumbnail() ) : ?>
+						<div class="twec-event-image">
+							<?php the_post_thumbnail( 'large' ); ?>
+						</div>
+					<?php endif; ?>
+
+					<div class="twec-event-description">
+						<?php the_content(); ?>
+					</div>
 
 					<?php
 					if ( $venue_id ) :
@@ -147,46 +171,28 @@ endif;
 endif;
 					?>
 
+					<?php
+					$twec_ical_export_url   = add_query_arg(
+						array(
+							'twec_export' => 'ical',
+							'event_id'    => get_the_ID(),
+							'_wpnonce'    => wp_create_nonce( 'twec_export_ical' ),
+						),
+						home_url()
+					);
+					$twec_google_export_url = add_query_arg(
+						array(
+							'twec_export' => 'google',
+							'event_id'    => get_the_ID(),
+							'_wpnonce'    => wp_create_nonce( 'twec_export_google' ),
+						),
+						home_url()
+					);
+					?>
 					<div class="twec-event-export">
-						<a href="
-						<?php
-						echo esc_url(
-							add_query_arg(
-								array(
-									'twec_export' => 'ical',
-									'event_id'    => get_the_ID(),
-									'_wpnonce'    => wp_create_nonce( 'twec_export_ical' ),
-								),
-								home_url()
-							)
-						);
-						?>
-									" class="twec-export-btn"><?php esc_html_e( 'Add to iCal', 'planit-event-manager' ); ?></a>
-						<a href="
-						<?php
-						echo esc_url(
-							add_query_arg(
-								array(
-									'twec_export' => 'google',
-									'event_id'    => get_the_ID(),
-									'_wpnonce'    => wp_create_nonce( 'twec_export_google' ),
-								),
-								home_url()
-							)
-						);
-						?>
-									" class="twec-export-btn" target="_blank" rel="noopener"><?php esc_html_e( 'Add to Google Calendar', 'planit-event-manager' ); ?></a>
+						<a href="<?php echo esc_url( $twec_ical_export_url ); ?>" class="twec-export-btn"><?php esc_html_e( 'Add to iCal', 'planit-event-manager' ); ?></a>
+						<a href="<?php echo esc_url( $twec_google_export_url ); ?>" class="twec-export-btn" target="_blank" rel="noopener"><?php esc_html_e( 'Add to Google Calendar', 'planit-event-manager' ); ?></a>
 					</div>
-				</div>
-
-				<?php if ( has_post_thumbnail() ) : ?>
-					<div class="twec-event-image">
-						<?php the_post_thumbnail( 'large' ); ?>
-					</div>
-				<?php endif; ?>
-
-				<div class="twec-event-description">
-					<?php the_content(); ?>
 				</div>
 
 				<?php

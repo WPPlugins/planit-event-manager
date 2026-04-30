@@ -1,10 +1,10 @@
 === PlanIt Event Manager – Responsive Event Calendar & Management Plugin ===
 Contributors: brelandr
 Tags: event calendar, event manager, events, calendar, booking
-Requires at least: 5.0
+Requires at least: 6.2
 Tested up to: 6.9.4
 Requires PHP: 7.2
-Stable tag: 1.0.2
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -61,6 +61,7 @@ Visit [https://landtechwebdesigns.com/planit-event-manager-premium](https://land
 * Event Timezone - Per-event timezone support
 * RSS Feed - Events RSS feed
 * Advanced Widgets - Featured Events, Event Series, Countdown widgets
+* RSVP door check-in - QR manifest printing and mobile-friendly check-in for confirmed RSVPs (Premium)
 
 == External services ==
 
@@ -96,7 +97,8 @@ The live preview includes:
 1. Upload the plugin folder to `/wp-content/plugins/` directory
 2. Activate the plugin through the 'Plugins' menu in WordPress
 3. Go to Events > Settings to configure the plugin
-4. Start creating events!
+4. Open Events > Documentation for full tabbed in-admin help (shortcodes, WooCommerce tickets, payments, Premium vs. free)
+5. Start creating events!
 
 == Frequently Asked Questions ==
 
@@ -128,7 +130,58 @@ Absolutely! The event calendar is fully responsive and works perfectly on all de
 
 WordPress 5.0 or higher and PHP 7.2 or higher. No external dependencies required for basic event calendar functionality. Google Maps integration requires a free Google Maps API key.
 
+= Does PlanIt record a history of Stripe or PayPal payments? =
+
+Yes. Successful Stripe Checkout sessions and PayPal captures logged via webhooks are stored in a dedicated payment history table (**Events → Payments**) so you can list many buyers over time per event—separate from the single-payment summary fields saved on each event post for backward compatibility.
+
+= Are older payments imported into the payment log? =
+
+No. Charges completed **before** this feature was introduced are **not** backfilled automatically; only completions processed after upgrading will appear.
+
+= Can shop managers or other roles use Events → Payments / Emails instead of Administrators? =
+
+By default those screens require the **manage_options** capability. Developers can widen access with **`twec_manage_payment_log_cap`** (**Events → Payments**) and **`twec_manage_emails_cap`** (**Events → Emails**). The latter also uses **`option_page_capability_twec_settings_group`** so customized roles can submit the Emails settings form safely.
+
 == Changelog ==
+
+= 1.0.11 =
+* REST: `planit/v1/events/quick-add` — `status` uses `sanitize_callback` so only `draft` or `publish` is accepted (defaults to `draft`).
+* REST: `planit/v1/recurrence/preview` — route `args` include `sanitize_callback` for `nonce`, `post_id`, `rrule`, and `exdates`; preview merges JSON body with REST parameters when the client sends standard form-encoded or query params.
+
+= 1.0.10 =
+* Payments: **`wp_twec_payment_log`** table (dbDelta); **Events → Payments** admin list (`WP_List_Table`) with filters (event, gateway, date range, search). Row detail view via `payment_id`.
+* Stripe / PayPal: webhooks call `TWEC_Payment_Log::insert_*` idempotently; legacy event meta and actions unchanged.
+* Emails: **Events → Emails** for RSVP reminder subject/body templates and HTML payment receipts (Stripe + PayPal when payer email is present); placeholders via `TWEC_Email_Templates`; optional BCC-to-admin field.
+* `twec_db_version` + `TWEC_Payment_Log::maybe_install()` on `plugins_loaded` for upgrades that skipped activation hooks.
+* **Note:** Stripe/PayPal charges **before** upgrading are **not** backfilled—only subsequent successful webhooks generate log rows.
+* Docs: **`REST-API.md`** — documents `POST /wp-json/planit/v1/recurrence/preview` (RRULE preview); `POST /wp-json/planit/v1/rsvp/checkin` (staff check-in) and the equivalent **`/rsvp-scan`** alias; plus how `planit/v1` interacts with Premium licensing.
+* REST: RSVP staff check-in routes include per-user **minute rate limiting** (see `REST-API.md`; filter `twec_rsvp_checkin_rate_limit_per_minute`).
+
+= 1.0.9 =
+* Wrap `TWEC_Post_Types` in `if ( ! class_exists( 'TWEC_Post_Types' ) )` so activating the free plugin while PlanIt Event Manager Premium is already active no longer fatals (the free activation hook still loads this file; the class may already be registered by Premium’s copy under a different path).
+
+= 1.0.8 =
+* JSON-LD Event schema and Open Graph / Twitter tags on single event pages (optional under Events &gt; Settings).
+* Public iCal feed URL for “subscribe” to upcoming events; optional `twec_event_category` filter (documented on settings).
+* Block editor: “PlanIt Calendar” and “PlanIt Event List” dynamic blocks, plus a block pattern (heading + calendar).
+* REST: `planit_event` object on `wp/v2/twec_event` and collection args `twec_after` / `twec_before` (see REST-API.md in the plugin).
+* Dashboard widget: events in the next 7 days. Onboarding checklist on the Dashboard (dismissible). “Duplicate” row action for events. Print stylesheet tweaks for calendar and event pages.
+
+= 1.0.7 =
+* Fix companion detection: the premium plugin’s main file is `planit-event-manager-premium.php` (not `planit-event-manager.php`). The free package now checks the correct `active_plugins` basename so, when premium is active, the free runtime is skipped and duplicate `TWEC_*` class fatals do not occur.
+
+= 1.0.6 =
+* Prevent fatal redeclaration of `TWEC` if PlanIt Event Manager Premium loads first (or both class files are included): `class TWEC` is only declared if not already defined, and the free main file bails if `class_exists( 'TWEC' )` before including `class-twec.php`.
+
+= 1.0.5 =
+* Fix fatal “Cannot redeclare class TWEC” when activating PlanIt Event Manager Premium while the free plugin is already active: the free bootstrap is skipped during that activation request (GET/POST bulk, and basic WP-CLI).
+
+= 1.0.4 =
+* Free build no longer defines shared TWEC_PLUGIN_DIR / TWEC_VERSION; it uses PLANIT_EVENT_MANAGER_* only. This allows PlanIt Event Manager Premium to load its own `includes/twec-functions.php` when the free plugin is already active (fixes a fatal “failed to open stream” on premium activation).
+
+= 1.0.3 =
+* When PlanIt Event Manager Premium is active, the free plugin stays activated but does not load a second copy of the calendar (avoids duplicate admin menus and PHP errors). A short notice can appear on the Plugins screen.
+* New constants: PLANIT_EVENT_MANAGER_VERSION, PLANIT_EVENT_MANAGER_DIR, and related, always defined for activation hooks.
 
 = 1.0.2 =
 * Tested with WordPress 6.9.4

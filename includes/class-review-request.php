@@ -163,9 +163,9 @@ class TWEC_Review_Request {
 
 		wp_enqueue_script(
 			'twec-review-request',
-			TWEC_PLUGIN_URL . 'admin/js/twec-review-request.js',
+			PLANIT_EVENT_MANAGER_URL . 'admin/js/twec-review-request.js',
 			array( 'jquery' ),
-			TWEC_VERSION,
+			PLANIT_EVENT_MANAGER_VERSION,
 			true
 		);
 
@@ -183,10 +183,18 @@ class TWEC_Review_Request {
 	 * Handle AJAX dismissal request.
 	 */
 	public function ajax_dismiss() {
-		check_ajax_referer( 'twec_dismiss_review_request', 'nonce' );
+		if ( ! check_ajax_referer( 'twec_dismiss_review_request', 'nonce', false ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Security check failed.', 'planit-event-manager' ) ),
+				403
+			);
+		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'planit-event-manager' ) ), 403 );
+			wp_send_json_error(
+				array( 'message' => __( 'Permission denied.', 'planit-event-manager' ) ),
+				403
+			);
 		}
 
 		update_option( self::OPTION_DISMISSED, true );

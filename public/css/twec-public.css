@@ -88,6 +88,10 @@
     font-size: 16px;
 }
 
+.twec-calendar-loading.is-loading {
+    display: block;
+}
+
 .twec-calendar-rss-link {
     text-align: center;
     margin-top: 20px;
@@ -1100,6 +1104,160 @@
 
     .twec-calendar-title {
         font-size: 16px;
+    }
+}
+
+/* WooCommerce ticket CTAs inside list/calendar surfaces */
+.twec-wc-calendar-tickets.twec-woo-tickets-button,
+a.twec-wc-calendar-tickets.twec-woo-tickets-button {
+	font-size: 0.75em;
+	vertical-align: middle;
+	display: inline;
+	padding: 0 2px;
+}
+/* Month cells: `.twec-calendar-event` is a pill with obvious :hover; inline "Tickets" must beat global `a:hover` / theme link styles. */
+.twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day a.twec-wc-calendar-tickets.twec-woo-tickets-button {
+	white-space: nowrap;
+	position: relative;
+	z-index: 2;
+	display: inline-block;
+	margin: 3px 0 0;
+	padding: 3px 6px;
+	line-height: 1.25;
+	cursor: pointer;
+	color: #0073aa !important;
+	font-weight: 600;
+	text-decoration: underline !important;
+	text-underline-offset: 2px;
+	border-radius: 3px;
+	border: 1px solid transparent;
+	transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day a.twec-wc-calendar-tickets.twec-woo-tickets-button:hover,
+.twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day a.twec-wc-calendar-tickets.twec-woo-tickets-button:focus-visible,
+.twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day a.twec-wc-calendar-tickets.twec-woo-tickets-button.twec-tickets-link--rollover {
+	color: #005a87 !important;
+	background-color: rgba(0, 115, 170, 0.2) !important;
+	border-color: rgba(0, 115, 170, 0.45);
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.25);
+}
+@media (hover: none) {
+	.twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day a.twec-wc-calendar-tickets.twec-woo-tickets-button:active {
+		color: #005a87 !important;
+		background-color: rgba(0, 115, 170, 0.2) !important;
+	}
+}
+.twec-calendar-day .twec-wc-calendar-tickets.twec-wc-tickets-sold-out {
+	cursor: default;
+	font-weight: 600;
+	color: #787c82;
+}
+
+.twec-photo-event-tickets .twec-wc-calendar-tickets,
+.twec-map-event-tickets .twec-wc-calendar-tickets {
+	display: inline-block;
+	margin-top: 6px;
+}
+
+.twec-event-item .twec-wc-add-to-cart {
+	margin-top: 8px;
+}
+
+/* WooCommerce ticket row: primary + secondary (matches Events → Settings presets, except preset--custom inline CSS). */
+.twec-wc-add-to-cart.twec-wc-ticket-actions,
+.twec-wc-ticket-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.65rem;
+	margin: 0.75rem 0 1rem;
+}
+.twec-wc-ticket-actions .button,
+.twec-wc-ticket-actions a.button {
+	display: inline-block;
+	text-decoration: none;
+	transition: filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+	line-height: 1.4;
+	cursor: pointer;
+}
+.twec-wc-preset--theme.twec-wc-ticket-actions .twec-wc-btn-secondary {
+	font-weight: 600;
+}
+.twec-wc-preset--solid.twec-wc-ticket-actions .twec-wc-btn-primary {
+	background-color: #2271b1;
+	border: none;
+	color: #fff !important;
+	border-radius: 8px;
+	padding: 0.55em 1.2em;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+	font-weight: 600;
+}
+.twec-wc-preset--solid.twec-wc-ticket-actions .twec-wc-btn-primary:hover,
+.twec-wc-preset--solid.twec-wc-ticket-actions .twec-wc-btn-primary:focus {
+	filter: brightness(1.06);
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.13);
+	outline: none;
+	color: #fff !important;
+}
+.twec-wc-preset--solid.twec-wc-ticket-actions .twec-wc-btn-secondary {
+	background: #ffffff;
+	border: 2px solid #2271b1;
+	color: #1d2327 !important;
+	border-radius: 8px;
+	padding: 0.45em 1em;
+	font-weight: 600;
+}
+.twec-wc-preset--solid.twec-wc-ticket-actions .twec-wc-btn-secondary:hover {
+	background: #f0f7fc;
+	border-color: #135e96;
+	color: #1d2327 !important;
+}
+.twec-wc-preset--outline.twec-wc-ticket-actions .twec-wc-btn-primary {
+	background: transparent;
+	color: #2271b1 !important;
+	border: 2px solid #2271b1;
+	border-radius: 8px;
+	padding: 0.5em 1.15em;
+	font-weight: 700;
+	box-shadow: none;
+}
+.twec-wc-preset--outline.twec-wc-ticket-actions .twec-wc-btn-primary:hover,
+.twec-wc-preset--outline.twec-wc-ticket-actions .twec-wc-btn-primary:focus {
+	background: rgba(34, 113, 177, 0.08);
+}
+.twec-wc-preset--outline.twec-wc-ticket-actions .twec-wc-btn-secondary {
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	color: #1d2327 !important;
+	border-radius: 8px;
+	padding: 0.45em 1em;
+	font-weight: 600;
+}
+
+.twec-wc-tickets-sold-out .twec-wc-sold-out-label {
+	font-weight: 600;
+	opacity: 0.85;
+}
+
+/* Print: hide navigation chrome, keep event content legible. */
+@media print {
+    .twec-calendar-nav,
+    .twec-view-switcher,
+    .twec-nav-btn,
+    .twec-view-btn,
+    a.twec-export-btn,
+    .twec-venue-map {
+        display: none !important;
+    }
+    .twec-calendar-wrapper,
+    .twec-single-event,
+    .twec-list-view {
+        max-width: 100% !important;
+    }
+    body {
+        color: #000;
+        background: #fff;
     }
 }
 

@@ -16,9 +16,11 @@
 			var $btn = $(this);
 			var action = $btn.data('action');
 
-			// For Yes and Support, open link in new tab (handled by href target="_blank").
-			// Don't prevent default for links - let them open.
-			// Dismiss via AJAX.
+			if (action !== 'dismiss') {
+				return;
+			}
+
+			e.preventDefault();
 			$.ajax({
 				url: (typeof twecReviewRequest !== 'undefined') ? twecReviewRequest.ajaxUrl : ajaxurl,
 				type: 'POST',
@@ -32,11 +34,6 @@
 					});
 				}
 			});
-
-			// For Dismiss button, prevent any default.
-			if (action === 'dismiss') {
-				e.preventDefault();
-			}
 		});
 	});
 })(jQuery);

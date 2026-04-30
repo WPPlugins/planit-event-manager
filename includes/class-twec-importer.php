@@ -57,7 +57,7 @@ class TWEC_Importer {
 	 * Display import page.
 	 */
 	public function display_import_page() {
-		require_once TWEC_PLUGIN_DIR . 'admin/partials/twec-admin-import.php';
+		require_once PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-import.php';
 	}
 
 	/**
@@ -70,9 +70,9 @@ class TWEC_Importer {
 			return;
 		}
 
-		// Verify nonce first before any further processing.
-		// Verify nonce. Must sanitize with sanitize_text_field() because wp_verify_nonce() is pluggable.
-		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'twec_import' ) ) {
+		// Verify nonce (wp_unslash only) before any further processing.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
+		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['_wpnonce'] ), 'twec_import' ) ) {
 			wp_die( esc_html__( 'Security check failed. Please try again.', 'planit-event-manager' ) );
 		}
 

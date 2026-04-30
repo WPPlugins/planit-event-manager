@@ -171,16 +171,16 @@ class TWEC_Custom_Fields {
 	 * @param int $post_id Post ID.
 	 */
 	public function save_custom_fields( $post_id ) {
-		// Verify nonce. Must sanitize with sanitize_text_field() because wp_verify_nonce() is pluggable.
-		if ( ! isset( $_POST['twec_custom_fields_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['twec_custom_fields_nonce'] ) ), 'twec_save_custom_fields' ) ) {
-			return;
-		}
-
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
+		if ( ! isset( $_POST['twec_custom_fields_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['twec_custom_fields_nonce'] ), 'twec_save_custom_fields' ) ) {
 			return;
 		}
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 			return;
 		}
 
@@ -190,12 +190,61 @@ class TWEC_Custom_Fields {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified earlier in function
 		if ( isset( $_POST['twec_custom_fields'] ) && is_array( $_POST['twec_custom_fields'] ) ) {
-			$custom_fields = array();
-			$post_fields   = wp_unslash( $_POST['twec_custom_fields'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Array is sanitized in loop below
-			foreach ( $post_fields as $key => $value ) {
-				$custom_fields[ sanitize_key( $key ) ] = sanitize_text_field( $value );
+			$post_fields = wp_unslash( $_POST['twec_custom_fields'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below
+			$config      = get_option( 'twec_custom_fields_config', array() );
+
+			$existing = get_post_meta( $post_id, '_twec_custom_fields', true );
+			$existing = is_array( $existing ) ? $existing : array();
+
+			$merged         = $existing;
+			$controlled_ids = array();
+
+			if ( is_array( $config ) ) {
+				foreach ( $config as $field ) {
+					if ( ! is_array( $field ) ) {
+						continue;
+					}
+					$fid    = isset( $field['name'] ) ? sanitize_key( (string) $field['name'] ) : '';
+					$f_type = isset( $field['type'] ) ? (string) $field['type'] : '';
+					if ( '' === $fid ) {
+						continue;
+					}
+
+					$controlled_ids[ $fid ] = true;
+
+					if ( 'checkbox' === $f_type ) {
+						$merged[ $fid ] = isset( $post_fields[ $fid ] ) && '1' === (string) $post_fields[ $fid ] ? '1' : '0';
+						continue;
+					}
+
+					if ( ! isset( $post_fields[ $fid ] ) ) {
+						continue;
+					}
+
+					$raw = $post_fields[ $fid ];
+					if ( 'textarea' === $f_type ) {
+						$merged[ $fid ] = sanitize_textarea_field( $raw );
+					} elseif ( 'url' === $f_type ) {
+						$merged[ $fid ] = esc_url_raw( (string) $raw );
+					} elseif ( 'email' === $f_type ) {
+						$merged[ $fid ] = sanitize_email( (string) $raw );
+					} elseif ( 'number' === $f_type ) {
+						$merged[ $fid ] = is_numeric( $raw ) ? (string) (float) $raw : '';
+					} else {
+						$merged[ $fid ] = sanitize_text_field( (string) $raw );
+					}
+				}
 			}
-			update_post_meta( $post_id, '_twec_custom_fields', $custom_fields );
+
+			foreach ( $post_fields as $key => $value ) {
+				$kid = sanitize_key( (string) $key );
+				if ( '' === $kid || isset( $controlled_ids[ $kid ] ) ) {
+					continue;
+				}
+				$merged[ $kid ] = sanitize_text_field( (string) $value );
+			}
+
+			update_post_meta( $post_id, '_twec_custom_fields', $merged );
 		}
 	}
 

@@ -13,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template variables are local scope, not globals
+if ( ! isset( $twec_list_show_ticket_ctas ) ) {
+	$twec_list_show_ticket_ctas = false;
+}
 ?>
 <div class="twec-list-wrapper">
 	<?php if ( $events_query->have_posts() ) : ?>
@@ -80,6 +83,11 @@ endif;
 						<?php if ( has_excerpt() ) : ?>
 							<div class="twec-event-excerpt"><?php echo wp_kses_post( get_the_excerpt() ); ?></div>
 						<?php endif; ?>
+						<?php
+						if ( ! empty( $twec_list_show_ticket_ctas ) && class_exists( 'TWEC_WooCommerce', false ) ) {
+							echo TWEC_WooCommerce::get_list_ticket_cta_html( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method returns escaped HTML.
+						}
+						?>
 					</div>
 				</article>
 			<?php endwhile; ?>
