@@ -123,8 +123,11 @@ class TWEC_Admin {
 
 			$docs_link  = '<a href="' . esc_url( admin_url( 'edit.php?post_type=twec_event&page=twec-documentation' ) ) . '">' . esc_html__( 'Documentation', 'planit-event-manager' ) . '</a>';
 			$wporg_link = '<a href="' . esc_url( 'https://wordpress.org/plugins/planit-event-manager/' ) . '" target="_blank" rel="noopener">' . esc_html__( 'WordPress.org plugin page', 'planit-event-manager' ) . '</a>';
-			$links[]    = $docs_link;
-			$links[]    = $wporg_link;
+			$links[]   = $docs_link;
+			$links[]   = $wporg_link;
+			if ( defined( 'PLANIT_PREMIUM_LIVE_DEMO_URL' ) && is_string( PLANIT_PREMIUM_LIVE_DEMO_URL ) && '' !== PLANIT_PREMIUM_LIVE_DEMO_URL ) {
+				$links[] = '<a href="' . esc_url( PLANIT_PREMIUM_LIVE_DEMO_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Premium live demo (InstaWP)', 'planit-event-manager' ) . '</a>';
+			}
 		}
 
 		return $links;
@@ -638,55 +641,55 @@ class TWEC_Admin {
 		}
 
 		if ( isset( $input['seo_json_ld'] ) ) {
-			$j                        = sanitize_text_field( wp_unslash( $input['seo_json_ld'] ) );
+			$j = sanitize_text_field( wp_unslash( $input['seo_json_ld'] ) );
 			$sanitized['seo_json_ld'] = in_array( $j, array( 'yes', 'no' ), true ) ? $j : 'yes';
 		} else {
 			$sanitized['seo_json_ld'] = 'yes';
 		}
 
 		if ( isset( $input['seo_og'] ) ) {
-			$o                   = sanitize_text_field( wp_unslash( $input['seo_og'] ) );
+			$o = sanitize_text_field( wp_unslash( $input['seo_og'] ) );
 			$sanitized['seo_og'] = in_array( $o, array( 'yes', 'no' ), true ) ? $o : 'yes';
 		} else {
 			$sanitized['seo_og'] = 'yes';
 		}
 
 		if ( isset( $input['seo_json_ld_graph'] ) ) {
-			$g                              = sanitize_text_field( wp_unslash( $input['seo_json_ld_graph'] ) );
+			$g = sanitize_text_field( wp_unslash( $input['seo_json_ld_graph'] ) );
 			$sanitized['seo_json_ld_graph'] = in_array( $g, array( 'yes', 'no' ), true ) ? $g : 'no';
 		}
 
 		if ( isset( $input['hierarchical_event_urls'] ) ) {
-			$h                                    = sanitize_text_field( wp_unslash( $input['hierarchical_event_urls'] ) );
+			$h = sanitize_text_field( wp_unslash( $input['hierarchical_event_urls'] ) );
 			$sanitized['hierarchical_event_urls'] = in_array( $h, array( 'yes', 'no' ), true ) ? $h : 'no';
 		}
 
 		if ( isset( $input['seo_breadcrumb_json_ld'] ) ) {
-			$b                                   = sanitize_text_field( wp_unslash( $input['seo_breadcrumb_json_ld'] ) );
+			$b = sanitize_text_field( wp_unslash( $input['seo_breadcrumb_json_ld'] ) );
 			$sanitized['seo_breadcrumb_json_ld'] = in_array( $b, array( 'yes', 'no' ), true ) ? $b : 'yes';
 		} else {
 			$sanitized['seo_breadcrumb_json_ld'] = 'yes';
 		}
 
 		if ( isset( $input['calendar_interactivity'] ) ) {
-			$c                                   = sanitize_text_field( wp_unslash( $input['calendar_interactivity'] ) );
+			$c = sanitize_text_field( wp_unslash( $input['calendar_interactivity'] ) );
 			$sanitized['calendar_interactivity'] = in_array( $c, array( 'yes', 'no' ), true ) ? $c : 'yes';
 		} else {
 			$sanitized['calendar_interactivity'] = 'yes';
 		}
 
 		if ( isset( $input['cookieless_view_counter'] ) ) {
-			$v                                    = sanitize_text_field( wp_unslash( $input['cookieless_view_counter'] ) );
+			$v = sanitize_text_field( wp_unslash( $input['cookieless_view_counter'] ) );
 			$sanitized['cookieless_view_counter'] = in_array( $v, array( 'yes', 'no' ), true ) ? $v : 'no';
 		} else {
 			$sanitized['cookieless_view_counter'] = 'no';
 		}
 		if ( isset( $input['payment_gateway'] ) ) {
-			$g                            = sanitize_text_field( wp_unslash( $input['payment_gateway'] ) );
+			$g = sanitize_text_field( wp_unslash( $input['payment_gateway'] ) );
 			$sanitized['payment_gateway'] = in_array( $g, array( 'none', 'stripe', 'paypal' ), true ) ? $g : 'none';
 		}
 		if ( isset( $input['payment_mode'] ) ) {
-			$pm                        = sanitize_text_field( wp_unslash( $input['payment_mode'] ) );
+			$pm = sanitize_text_field( wp_unslash( $input['payment_mode'] ) );
 			$sanitized['payment_mode'] = in_array( $pm, array( 'test', 'live' ), true ) ? $pm : 'test';
 		}
 
@@ -734,18 +737,18 @@ class TWEC_Admin {
 			$sanitized['stripe_feature_price_minor'] = max( 0, (int) wp_unslash( $input['stripe_feature_price_minor'] ) );
 		}
 		if ( isset( $input['stripe_currency'] ) ) {
-			$c                            = strtolower( preg_replace( '/[^a-z]/', '', (string) wp_unslash( $input['stripe_currency'] ) ) );
+			$c = strtolower( preg_replace( '/[^a-z]/', '', (string) wp_unslash( $input['stripe_currency'] ) ) );
 			$sanitized['stripe_currency'] = 3 === strlen( $c ) ? $c : 'usd';
 		}
 		if ( isset( $input['stripe_product_name'] ) ) {
 			$sanitized['stripe_product_name'] = sanitize_text_field( wp_unslash( $input['stripe_product_name'] ) );
 		}
 		if ( isset( $input['stripe_checkout_success_url'] ) ) {
-			$u                                        = trim( (string) wp_unslash( $input['stripe_checkout_success_url'] ) );
+			$u = trim( (string) wp_unslash( $input['stripe_checkout_success_url'] ) );
 			$sanitized['stripe_checkout_success_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
 		}
 		if ( isset( $input['stripe_checkout_cancel_url'] ) ) {
-			$u                                       = trim( (string) wp_unslash( $input['stripe_checkout_cancel_url'] ) );
+			$u = trim( (string) wp_unslash( $input['stripe_checkout_cancel_url'] ) );
 			$sanitized['stripe_checkout_cancel_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
 		}
 		$p = $stripe_str( 'paypal_test_client_id' );
@@ -768,20 +771,20 @@ class TWEC_Admin {
 			$sanitized['paypal_webhook_id'] = sanitize_text_field( wp_unslash( (string) $input['paypal_webhook_id'] ) );
 		}
 		if ( isset( $input['paypal_checkout_success_url'] ) ) {
-			$u                                        = trim( (string) wp_unslash( $input['paypal_checkout_success_url'] ) );
+			$u = trim( (string) wp_unslash( $input['paypal_checkout_success_url'] ) );
 			$sanitized['paypal_checkout_success_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
 		}
 		if ( isset( $input['paypal_checkout_cancel_url'] ) ) {
-			$u                                       = trim( (string) wp_unslash( $input['paypal_checkout_cancel_url'] ) );
+			$u = trim( (string) wp_unslash( $input['paypal_checkout_cancel_url'] ) );
 			$sanitized['paypal_checkout_cancel_url'] = ( '' === $u ) ? '' : esc_url_raw( $u );
 		}
-		$sanitized['woocommerce_tickets_enabled']              = ( ! empty( $input['woocommerce_tickets_enabled'] ) ) ? 'yes' : 'no';
-		$sanitized['woocommerce_ticket_cta_list']              = ( ! empty( $input['woocommerce_ticket_cta_list'] ) ) ? 'yes' : 'no';
-		$sanitized['woocommerce_ticket_cta_calendar']          = ( ! empty( $input['woocommerce_ticket_cta_calendar'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_tickets_enabled']       = ( ! empty( $input['woocommerce_tickets_enabled'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_cta_list']       = ( ! empty( $input['woocommerce_ticket_cta_list'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_cta_calendar']   = ( ! empty( $input['woocommerce_ticket_cta_calendar'] ) ) ? 'yes' : 'no';
 		$sanitized['woocommerce_ticket_require_buyer_details'] = ( ! empty( $input['woocommerce_ticket_require_buyer_details'] ) ) ? 'yes' : 'no';
-		$sanitized['woocommerce_ticket_show_view_cart']        = ( ! empty( $input['woocommerce_ticket_show_view_cart'] ) ) ? 'yes' : 'no';
+		$sanitized['woocommerce_ticket_show_view_cart'] = ( ! empty( $input['woocommerce_ticket_show_view_cart'] ) ) ? 'yes' : 'no';
 		if ( isset( $input['woocommerce_ticket_btn_style'] ) ) {
-			$st                                        = strtolower( sanitize_key( (string) wp_unslash( $input['woocommerce_ticket_btn_style'] ) ) );
+			$st = strtolower( sanitize_key( (string) wp_unslash( $input['woocommerce_ticket_btn_style'] ) ) );
 			$sanitized['woocommerce_ticket_btn_style'] = in_array( $st, array( 'theme', 'solid', 'outline', 'custom' ), true ) ? $st : 'solid';
 		}
 		if ( isset( $input['woocommerce_ticket_btn_primary_bg'] ) ) {
@@ -801,9 +804,9 @@ class TWEC_Admin {
 			$m = sanitize_key( (string) wp_unslash( $input['woocommerce_ticket_btn_secondary_mode'] ) );
 			$sanitized['woocommerce_ticket_btn_secondary_mode'] = in_array( $m, array( 'outline', 'ghost', 'muted' ), true ) ? $m : 'outline';
 		}
-		$sanitized['event_reminders_enabled'] = ( ! empty( $input['event_reminders_enabled'] ) ) ? 'yes' : 'no';
+		$sanitized['event_reminders_enabled']     = ( ! empty( $input['event_reminders_enabled'] ) ) ? 'yes' : 'no';
 		if ( isset( $input['reminder_offset_hours'] ) ) {
-			$ro                                 = max( 1, min( 168, (int) wp_unslash( $input['reminder_offset_hours'] ) ) );
+			$ro = max( 1, min( 168, (int) wp_unslash( $input['reminder_offset_hours'] ) ) );
 			$sanitized['reminder_offset_hours'] = $ro;
 		}
 
@@ -811,7 +814,7 @@ class TWEC_Admin {
 			$sanitized = array_merge( $sanitized, $this->sanitize_email_only_settings_fields( $input ) );
 		}
 
-		$merged = array_merge( $previous, $sanitized );
+		$merged   = array_merge( $previous, $sanitized );
 		if ( isset( $sanitized['hierarchical_event_urls'] ) && isset( $previous['hierarchical_event_urls'] ) && $sanitized['hierarchical_event_urls'] !== $previous['hierarchical_event_urls'] ) {
 			$merged['_twec_flush_rewrite_flag'] = 1;
 		}
@@ -839,10 +842,10 @@ class TWEC_Admin {
 		if ( 'twec_event' !== $post->post_type || ! current_user_can( 'edit_post', $post->ID ) ) {
 			return $actions;
 		}
-		$url                       = wp_nonce_url(
+		$url = wp_nonce_url(
 			add_query_arg(
 				array(
-					'post_type'      => 'twec_event',
+					'post_type'     => 'twec_event',
 					'twec_duplicate' => (int) $post->ID,
 				),
 				admin_url( 'edit.php' )
@@ -954,7 +957,7 @@ class TWEC_Admin {
 			$out['payment_receipt_body_html'] = wp_kses_post( wp_unslash( (string) $input['payment_receipt_body_html'] ) );
 		}
 		if ( isset( $input['payment_receipt_bcc_admin'] ) ) {
-			$bcc                              = sanitize_email( wp_unslash( (string) $input['payment_receipt_bcc_admin'] ) );
+			$bcc = sanitize_email( wp_unslash( (string) $input['payment_receipt_bcc_admin'] ) );
 			$out['payment_receipt_bcc_admin'] = ( '' !== $bcc && is_email( $bcc ) ) ? $bcc : '';
 		}
 		return $out;
