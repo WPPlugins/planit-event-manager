@@ -67,6 +67,20 @@ class TWEC_Public {
 	}
 
 	/**
+	 * Whether calendar query debug lines should be written to the PHP error log.
+	 *
+	 * Uses WP_DEBUG_LOG so enabling WP_DEBUG alone (display-only) does not flood debug.log.
+	 *
+	 * @return bool
+	 */
+	private function twec_should_log_calendar_debug() {
+		return (bool) apply_filters(
+			'twec_log_calendar_queries',
+			defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG
+		);
+	}
+
+	/**
 	 * Register query vars for public-facing functionality.
 	 *
 	 * @param array $vars Existing query vars.
@@ -103,10 +117,26 @@ class TWEC_Public {
 		wp_enqueue_style(
 			'twec-public',
 			$base . 'public/css/twec-public.css',
-			array(),
+			self::twec_public_style_dependencies(),
 			self::twec_asset_version(),
 			'all'
 		);
+	}
+
+	/**
+	 * Style handles that should load before PlanIt public CSS (theme overrides).
+	 *
+	 * @return string[]
+	 */
+	private static function twec_public_style_dependencies() {
+		$deps  = array();
+		$theme = array( 'mvp-media-queries', 'mvp-custom-style', 'mvp-reset' );
+		foreach ( $theme as $handle ) {
+			if ( wp_style_is( $handle, 'registered' ) || wp_style_is( $handle, 'enqueued' ) ) {
+				$deps[] = $handle;
+			}
+		}
+		return $deps;
 	}
 
 	/**
@@ -542,8 +572,8 @@ class TWEC_Public {
 		$events   = $this->get_events_for_period( $view, $date, $filters );
 		$date_obj = new DateTime( $date );
 
-		// Debug: Log events being passed to render.
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		// Debug: Log events being passed to render (only when debug.log is enabled).
+		if ( $this->twec_should_log_calendar_debug() ) {
 			error_log( 'TWEC render_calendar_view: View=' . $view . ', Date=' . $date . ', Events=' . count( $events ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 
@@ -1285,8 +1315,8 @@ class TWEC_Public {
 			}
 		}
 
-		// Debug logging (only if WP_DEBUG is enabled).
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+		// Debug logging (only when WP_DEBUG_LOG is enabled — see twec_should_log_calendar_debug()).
+		if ( $this->twec_should_log_calendar_debug() ) {
 			error_log( 'TWEC Calendar Query: View=' . $view . ', Date=' . $date ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'TWEC Period: Start=' . $start_date->format( 'Y-m-d H:i:s' ) . ', End=' . $end_date->format( 'Y-m-d H:i:s' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 			error_log( 'TWEC Events Found from Query: ' . count( $events ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -1302,8 +1332,68 @@ class TWEC_Public {
 			}
 		}
 
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			error_log( 'TWEC Final Events: ' . count( $valid_events ) . ' out of ' . count( $events ) . ' found' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// Recurring series: parent post meta is the first occurrence only; include the post when any
+		// computed instance overlaps the visible period (otherwise month grids show zero events).
+		if ( class_exists( 'TWEC_Recurring', false ) ) {
+			$included_ids     = wp_list_pluck( $valid_events, 'ID' );
+			$period_start_str = $start_date->format( 'Y-m-d' );
+			$period_end_str   = $end_date->format( 'Y-m-d' );
+
+			$hide_past_cutoff = null;
+			if ( isset( $settings['hide_past_events'] ) && 'yes' === $settings['hide_past_events'] && $viewing_date >= $today ) {
+				$hide_past_cutoff = current_time( 'Y-m-d' );
+			}
+
+			$recurring_args = array(
+				'post_type'              => 'twec_event',
+				'posts_per_page'         => -1,
+				'post_status'            => 'publish',
+				'post__not_in'           => $included_ids,
+				'update_post_meta_cache' => false,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Small secondary fetch for recurring series not matched by primary DATE overlap query.
+				'meta_query'             => array(
+					array(
+						'key'   => '_twec_is_recurring',
+						'value' => '1',
+					),
+				),
+			);
+			if ( ! empty( $tax_query ) ) {
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Same taxonomy filters as primary calendar query.
+				$recurring_args['tax_query'] = $tax_query;
+			}
+
+			$recurring_candidates = get_posts( $recurring_args );
+
+			foreach ( $recurring_candidates as $rec_post ) {
+				$instances = TWEC_Recurring::get_recurring_instances( $rec_post->ID, $period_start_str, $period_end_str );
+				if ( empty( $instances ) ) {
+					continue;
+				}
+				if ( null !== $hide_past_cutoff ) {
+					$has_visible = false;
+					foreach ( $instances as $inst ) {
+						if ( ! isset( $inst['end'] ) ) {
+							continue;
+						}
+						$inst_end_day = substr( (string) $inst['end'], 0, 10 );
+						if ( $inst_end_day >= $hide_past_cutoff ) {
+							$has_visible = true;
+							break;
+						}
+					}
+					if ( ! $has_visible ) {
+						continue;
+					}
+				}
+				if ( isset( $rec_post->ID ) && get_post( $rec_post->ID ) ) {
+					$valid_events[] = $rec_post;
+				}
+			}
+		}
+
+		if ( $this->twec_should_log_calendar_debug() ) {
+			error_log( 'TWEC Final Events: ' . count( $valid_events ) . ' total (primary query matched ' . count( $events ) . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 
 		return $valid_events;
@@ -1327,6 +1417,33 @@ class TWEC_Public {
 		$check_date_only = $check_date->format( 'Y-m-d' );
 
 		foreach ( $events as $event ) {
+			$is_recurring = get_post_meta( $event->ID, '_twec_is_recurring', true );
+			if ( $is_recurring && class_exists( 'TWEC_Recurring', false ) ) {
+				$lookback_days = (int) apply_filters( 'twec_calendar_recurring_day_lookback_days', 370, $event->ID );
+				if ( $lookback_days < 1 ) {
+					$lookback_days = 1;
+				}
+				$lookup_start = clone $check_date;
+				$lookup_start->modify( '-' . $lookback_days . ' days' );
+				$instances = TWEC_Recurring::get_recurring_instances(
+					$event->ID,
+					$lookup_start->format( 'Y-m-d' ),
+					$check_date_only
+				);
+				foreach ( $instances as $inst ) {
+					if ( ! isset( $inst['start'], $inst['end'] ) ) {
+						continue;
+					}
+					$inst_start_day = substr( (string) $inst['start'], 0, 10 );
+					$inst_end_day   = substr( (string) $inst['end'], 0, 10 );
+					if ( $check_date_only >= $inst_start_day && $check_date_only <= $inst_end_day ) {
+						$day_events[] = $event;
+						break;
+					}
+				}
+				continue;
+			}
+
 			$start_date = get_post_meta( $event->ID, '_twec_event_start_date', true );
 			$end_date   = get_post_meta( $event->ID, '_twec_event_end_date', true );
 

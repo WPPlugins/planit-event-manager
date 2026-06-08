@@ -28,7 +28,7 @@ class TWEC_Debug {
 	 * @param array  $args         Query arguments.
 	 */
 	public static function log_calendar_query( $view, $date, $events_found, $args = array() ) {
-		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+		if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG || ! defined( 'WP_DEBUG_LOG' ) || ! WP_DEBUG_LOG ) {
 			return;
 		}
 

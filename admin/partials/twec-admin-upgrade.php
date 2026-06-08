@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template variables are local scope, not globals
 $upgrade_url      = TWEC_Premium::UPGRADE_URL;
 $premium_features = TWEC_Premium::get_premium_features();
+$demo_url_sandbox = TWEC_Premium::get_premium_live_demo_url();
 ?>
 <div class="wrap">
 	<h1><?php esc_html_e( 'Upgrade to Premium', 'planit-event-manager' ); ?></h1>
@@ -22,9 +23,16 @@ $premium_features = TWEC_Premium::get_premium_features();
 	<div class="twec-upgrade-hero" style="background: linear-gradient(135deg, #0073aa 0%, #005a87 100%); color: #fff; padding: 40px; margin: 20px 0; border-radius: 8px; text-align: center;">
 		<h2 style="color: #fff; margin: 0 0 15px 0; font-size: 32px;"><?php esc_html_e( 'Unlock Premium Features', 'planit-event-manager' ); ?></h2>
 		<p style="font-size: 18px; margin: 0 0 25px 0; opacity: 0.95;"><?php esc_html_e( 'Get access to advanced calendar views, recurring events, custom fields, and much more!', 'planit-event-manager' ); ?></p>
-		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" class="button button-hero" style="background: #f56e28; border-color: #f56e28; color: #fff; font-size: 18px; padding: 15px 40px; height: auto; text-decoration: none; display: inline-block;">
+		<p style="margin: 0;">
+		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-hero" style="background: #f56e28; border-color: #f56e28; color: #fff; font-size: 18px; padding: 15px 40px; height: auto; text-decoration: none; display: inline-block;">
 			<?php esc_html_e( 'Upgrade to Premium Now', 'planit-event-manager' ); ?>
 		</a>
+		<?php if ( '' !== $demo_url_sandbox ) : ?>
+		<a href="<?php echo esc_url( $demo_url_sandbox ); ?>" target="_blank" rel="noopener noreferrer" class="button button-hero" style="background: #fff; border-color: #fff; color: #0073aa; font-size: 18px; padding: 15px 40px; height: auto; text-decoration: none; display: inline-block; margin-left: 12px;">
+			<?php esc_html_e( 'Try Premium Version', 'planit-event-manager' ); ?>
+		</a>
+		<?php endif; ?>
+		</p>
 	</div>
 	
 	<div class="twec-features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 30px 0;">
@@ -86,11 +94,16 @@ $premium_features = TWEC_Premium::get_premium_features();
 	<div class="twec-cta" style="text-align: center; margin: 40px 0; padding: 30px; background: #fff; border: 2px solid #0073aa; border-radius: 8px;">
 		<h2 style="color: #0073aa; margin: 0 0 15px 0;"><?php esc_html_e( 'Ready to Upgrade?', 'planit-event-manager' ); ?></h2>
 		<p style="font-size: 18px; margin: 0 0 25px 0; color: #555;"><?php esc_html_e( 'Get all premium features and priority support!', 'planit-event-manager' ); ?></p>
-		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" class="button button-primary button-hero" style="background: #0073aa; border-color: #0073aa; font-size: 18px; padding: 15px 40px; height: auto; text-decoration: none; display: inline-block;">
+		<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary button-hero" style="background: #0073aa; border-color: #0073aa; font-size: 18px; padding: 15px 40px; height: auto; text-decoration: none; display: inline-block;">
 			<?php esc_html_e( 'Visit Premium Page', 'planit-event-manager' ); ?>
 		</a>
+		<?php if ( '' !== $demo_url_sandbox ) : ?>
+		<a href="<?php echo esc_url( $demo_url_sandbox ); ?>" target="_blank" rel="noopener noreferrer" class="button button-hero" style="font-size: 16px; padding: 12px 28px; height: auto; text-decoration: none; display: inline-block; margin-left: 10px;">
+			<?php esc_html_e( 'Try Premium Version', 'planit-event-manager' ); ?>
+		</a>
+		<?php endif; ?>
 		<p style="margin: 20px 0 0 0; color: #666;">
-			<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener" style="color: #0073aa;"><?php echo esc_html( $upgrade_url ); ?></a>
+			<a href="<?php echo esc_url( $upgrade_url ); ?>" target="_blank" rel="noopener noreferrer" style="color: #0073aa;"><?php echo esc_html( $upgrade_url ); ?></a>
 		</p>
 	</div>
 </div>

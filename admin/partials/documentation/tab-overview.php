@@ -19,7 +19,13 @@ $upgrade = class_exists( 'TWEC_Premium', false ) ? TWEC_Premium::UPGRADE_URL : '
 	<p>
 		<a class="button button-primary" href="<?php echo esc_url( admin_url( 'edit.php?post_type=twec_event&page=twec-upgrade' ) ); ?>"><?php esc_html_e( 'Upgrade screen (inside WordPress)', 'planit-event-manager' ); ?></a>
 		<?php if ( '#' !== $upgrade ) : ?>
-			<a class="button" href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'PlanIt Premium website', 'planit-event-manager' ); ?></a>
+			<a class="button" href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'PlanIt Premium website', 'planit-event-manager' ); ?></a>
+		<?php endif; ?>
+		<?php
+		$demo_url_ov = class_exists( 'TWEC_Premium', false ) ? TWEC_Premium::get_premium_live_demo_url() : '';
+		if ( '' !== $demo_url_ov ) :
+			?>
+			<a class="button" href="<?php echo esc_url( $demo_url_ov ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Try Premium Version', 'planit-event-manager' ); ?></a>
 		<?php endif; ?>
 	</p>
 </div>

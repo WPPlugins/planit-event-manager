@@ -25,6 +25,19 @@ class TWEC_Premium {
 	const UPGRADE_URL = 'https://landtechwebdesigns.com/planit-event-manager-premium';
 
 	/**
+	 * InstaWP (or filtered) URL for trying Premium in a browser sandbox.
+	 *
+	 * @return string Non-empty URL or empty if unavailable.
+	 */
+	public static function get_premium_live_demo_url() {
+		if ( defined( 'PLANIT_PREMIUM_LIVE_DEMO_URL' ) && is_string( PLANIT_PREMIUM_LIVE_DEMO_URL ) ) {
+			$url = trim( PLANIT_PREMIUM_LIVE_DEMO_URL );
+			return $url;
+		}
+		return '';
+	}
+
+	/**
 	 * Check if a premium feature is available.
 	 *
 	 * @param string $feature Feature name to check (unused in free version).
@@ -48,13 +61,23 @@ class TWEC_Premium {
 		$feature_text = $feature_name ? sprintf( __( '%s is a premium feature.', 'planit-event-manager' ), esc_html( $feature_name ) ) : __( 'This is a premium feature.', 'planit-event-manager' );
 
 		if ( 'admin' === $context ) {
+			$demo_url = self::get_premium_live_demo_url();
+			$demo_btn = '';
+			if ( '' !== $demo_url ) {
+				$demo_btn = sprintf(
+					'<a href="%1$s" target="_blank" rel="noopener noreferrer" class="button" style="margin-left: 10px;">%2$s</a>',
+					esc_url( $demo_url ),
+					esc_html__( 'Try Premium Version', 'planit-event-manager' )
+				);
+			}
 			return sprintf(
 				'<div class="twec-upgrade-notice notice notice-info" style="margin: 15px 0; padding: 12px; background: #fff; border-left: 4px solid #0073aa;">
 					<p style="margin: 0 0 8px 0;"><strong>%s</strong></p>
 					<p style="margin: 0 0 8px 0;">%s</p>
 					<p style="margin: 0;">
-						<a href="%s" target="_blank" rel="noopener" class="button button-primary" style="margin-right: 10px;">%s</a>
-						<a href="%s" target="_blank" rel="noopener" class="button">%s</a>
+						<a href="%s" target="_blank" rel="noopener noreferrer" class="button button-primary" style="margin-right: 10px;">%s</a>
+						<a href="%s" target="_blank" rel="noopener noreferrer" class="button" style="margin-right: 10px;">%s</a>
+						%s
 					</p>
 				</div>',
 				esc_html( $feature_text ),
@@ -62,7 +85,8 @@ class TWEC_Premium {
 				esc_url( $upgrade_url ),
 				esc_html__( 'Upgrade to Premium', 'planit-event-manager' ),
 				esc_url( $upgrade_url ),
-				esc_html__( 'Learn More', 'planit-event-manager' )
+				esc_html__( 'Learn More', 'planit-event-manager' ),
+				$demo_btn // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped fragments above.
 			);
 		} else {
 			return sprintf(

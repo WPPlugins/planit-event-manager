@@ -4,8 +4,28 @@
 
 /* Calendar Wrapper */
 .twec-calendar-wrapper {
+    box-sizing: border-box;
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
     margin: 20px 0;
+}
+
+.twec-list-wrapper,
+.twec-compact-list-wrapper,
+.wp-block-planit-event-manager-calendar,
+.wp-block-planit-event-manager-event-list,
+.wp-block-planit-event-manager-compact-event-list {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.twec-calendar-content {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .twec-calendar-header {
@@ -45,7 +65,9 @@
 
 .twec-view-switcher {
     display: flex;
+    flex-wrap: wrap;
     gap: 5px;
+    max-width: 100%;
 }
 
 .twec-view-btn {
@@ -100,15 +122,25 @@
 /* Month View */
 .twec-calendar-month {
     width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
+}
+
+.twec-calendar-month,
+.twec-calendar-month th,
+.twec-calendar-month td {
+    box-sizing: border-box;
 }
 
 .twec-calendar-month th {
     background: #f5f5f5;
-    padding: 10px;
+    padding: 8px 4px;
     text-align: center;
     font-weight: 600;
     border: 1px solid #ddd;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 
 .twec-calendar-month td {
@@ -268,6 +300,198 @@
 /* List View */
 .twec-list-wrapper {
     margin: 20px 0;
+}
+
+/* Compact list (table) */
+.twec-compact-list-wrapper {
+    margin: 20px 0;
+    width: 100%;
+    max-width: 100%;
+}
+
+.twec-compact-list {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.4;
+    background: #fff;
+}
+
+.twec-compact-list thead th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #50575e;
+    padding: 8px 12px;
+    border-bottom: 2px solid #dcdcde;
+    background: #f6f7f7;
+}
+
+.twec-compact-list tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e8e8e8;
+    vertical-align: top;
+}
+
+.twec-compact-list-row:hover td {
+    background: #f9f9f9;
+}
+
+.twec-compact-list-col-date,
+.twec-compact-list-date {
+    width: 7.5rem;
+    white-space: nowrap;
+    color: #50575e;
+}
+
+.twec-compact-list-col-category,
+.twec-compact-list-category {
+    width: 30%;
+    color: #646970;
+    font-size: 14px;
+}
+
+.twec-compact-list-title a,
+.twec-compact-list-trigger {
+    color: #2271b1;
+    text-decoration: none;
+    font-weight: 600;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.twec-compact-list-title a:hover,
+.twec-compact-list-trigger:hover,
+.twec-compact-list-trigger:focus {
+    color: #135e96;
+    text-decoration: underline;
+    outline: none;
+}
+
+.twec-compact-list-pagination {
+    margin-top: 12px;
+}
+
+/* Compact list modal */
+body.twec-compact-list-dialog-open {
+    overflow: hidden;
+}
+
+.twec-compact-list-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.twec-compact-list-dialog[hidden] {
+    display: none !important;
+}
+
+.twec-compact-list-dialog__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.twec-compact-list-dialog__panel {
+    position: relative;
+    z-index: 1;
+    width: min(640px, 100%);
+    max-height: min(85vh, 720px);
+    overflow: auto;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    padding: 24px 24px 20px;
+}
+
+.twec-compact-list-dialog__close {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    border: none;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    color: #50575e;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.twec-compact-list-dialog__close:hover,
+.twec-compact-list-dialog__close:focus {
+    color: #1d2327;
+    outline: none;
+}
+
+.twec-compact-list-dialog__title {
+    margin: 0 32px 8px 0;
+    font-size: 1.35rem;
+    line-height: 1.3;
+}
+
+.twec-compact-list-dialog__meta {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #646970;
+}
+
+.twec-compact-list-dialog__body {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #1d2327;
+}
+
+.twec-compact-list-dialog__body img {
+    max-width: 100%;
+    height: auto;
+}
+
+.twec-compact-list-dialog__loading {
+    color: #646970;
+    font-style: italic;
+}
+
+.twec-compact-list-dialog__actions {
+    margin: 20px 0 0;
+}
+
+.twec-compact-list-dialog__link.button {
+    display: inline-block;
+}
+
+@media (max-width: 600px) {
+    .twec-compact-list thead {
+        display: none;
+    }
+
+    .twec-compact-list tbody tr {
+        display: block;
+        padding: 10px 0;
+        border-bottom: 1px solid #e8e8e8;
+    }
+
+    .twec-compact-list tbody td {
+        display: block;
+        border: none;
+        padding: 2px 0;
+    }
+
+    .twec-compact-list-date::before {
+        content: attr(data-label);
+        font-weight: 600;
+        margin-right: 6px;
+    }
 }
 
 .twec-events-list {
@@ -769,12 +993,80 @@
     color: #666;
 }
 
+/*
+ * Theme compatibility (Zox News / NewsWK and similar).
+ * Global post-content table rules often add horizontal padding per cell; with
+ * percentage column widths that expands past 100% and gets clipped when
+ * html { overflow-x: hidden } is set on the theme.
+ */
+#mvp-content-main .twec-calendar-wrapper,
+#mvp-content-main .mvp-post-main-in .twec-calendar-wrapper,
+.mvp-post-main-in .wp-block-planit-event-manager-calendar,
+.entry-content .twec-calendar-wrapper,
+.wp-block-post-content .twec-calendar-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+#mvp-content-main .twec-calendar-wrapper table.twec-calendar-month,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month,
+.entry-content .twec-calendar-wrapper .twec-calendar-month,
+.wp-block-post-content .twec-calendar-wrapper .twec-calendar-month {
+    width: 100%;
+    max-width: 100%;
+    table-layout: fixed;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month thead,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month tbody,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month tr,
+.entry-content .twec-calendar-wrapper .twec-calendar-month thead,
+.entry-content .twec-calendar-wrapper .twec-calendar-month tbody,
+.entry-content .twec-calendar-wrapper .twec-calendar-month tr {
+    background: transparent;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month tbody tr,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month tbody tr:nth-child(2n+2),
+.entry-content .twec-calendar-wrapper .twec-calendar-month tbody tr,
+.entry-content .twec-calendar-wrapper .twec-calendar-month tbody tr:nth-child(2n+2) {
+    background: transparent;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month th,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month td,
+.entry-content .twec-calendar-wrapper .twec-calendar-month th,
+.entry-content .twec-calendar-wrapper .twec-calendar-month td {
+    padding: 0;
+    border: 1px solid #ddd;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month th,
+.entry-content .twec-calendar-wrapper .twec-calendar-month th {
+    padding: 8px 4px;
+    background: #f5f5f5;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day,
+.entry-content .twec-calendar-wrapper .twec-calendar-month td .twec-calendar-day {
+    padding: 5px;
+}
+
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-week,
+#mvp-content-main .twec-calendar-wrapper .twec-calendar-day-view,
+.entry-content .twec-calendar-wrapper .twec-calendar-week,
+.entry-content .twec-calendar-wrapper .twec-calendar-day-view {
+    max-width: 100%;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     /* Calendar Wrapper */
     .twec-calendar-wrapper {
         margin: 10px 0;
-        overflow-x: hidden;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     /* Header - Stack vertically on mobile */
@@ -843,7 +1135,7 @@
     }
 
     .twec-calendar-month {
-        min-width: 600px;
+        min-width: 100%;
         font-size: 12px;
     }
 
