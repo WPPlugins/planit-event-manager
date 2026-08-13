@@ -20,6 +20,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 class TWEC_Meta_Boxes {
 
 	/**
+	 * Boot meta boxes once per request (safe for free-only and Premium companion runtimes).
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		static $instance = null;
+		if ( null !== $instance ) {
+			return;
+		}
+		$instance = new self();
+	}
+
+	/**
 	 * Initialize meta boxes.
 	 */
 	public function __construct() {
@@ -28,6 +41,7 @@ class TWEC_Meta_Boxes {
 		add_action( 'save_post', array( $this, 'save_venue_meta' ) );
 		add_action( 'save_post', array( $this, 'save_organizer_meta' ) );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_event_metabox_rest_sync' ) );
+		add_filter( 'default_hidden_meta_boxes', array( $this, 'show_event_meta_box_default' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_event_datetime_admin_assets' ) );
 		add_action( 'admin_notices', array( $this, 'maybe_show_event_datetime_notice' ), 11 );
 	}
@@ -63,12 +77,20 @@ class TWEC_Meta_Boxes {
 		if ( defined( 'PLANIT_TWEC_META_SYNC_DEBUG' ) && PLANIT_TWEC_META_SYNC_DEBUG ) {
 			$debug = true;
 		}
+		$meta_box_max_height_vh = (int) apply_filters( 'twec_event_metabox_max_height_vh', 50 );
+		if ( $meta_box_max_height_vh < 25 ) {
+			$meta_box_max_height_vh = 25;
+		} elseif ( $meta_box_max_height_vh > 75 ) {
+			$meta_box_max_height_vh = 75;
+		}
+
 		wp_localize_script(
 			'planit-twec-metabox-rest-sync',
 			'planitTwecMetaSync',
 			array(
-				'debug'          => $debug,
-				'validationI18n' => array(
+				'debug'              => $debug,
+				'metaBoxMaxHeightVh' => $meta_box_max_height_vh,
+				'validationI18n'     => array(
 					'invalidRange' => __( 'End date and time must be on or after the start.', 'planit-event-manager' ),
 					'invalidDates' => __( 'Start and end dates must use Y-m-d.', 'planit-event-manager' ),
 				),
@@ -84,7 +106,21 @@ class TWEC_Meta_Boxes {
 	 * @return array Modified hidden meta boxes.
 	 */
 	public function show_event_meta_box( $hidden, $screen ) {
-		if ( 'twec_event' === $screen->post_type ) {
+		if ( isset( $screen->post_type ) && 'twec_event' === $screen->post_type ) {
+			$hidden = array_diff( $hidden, array( 'twec_event_details' ) );
+		}
+		return $hidden;
+	}
+
+	/**
+	 * Keep Event Data visible for new users (not collapsed by default).
+	 *
+	 * @param array     $hidden Hidden meta boxes.
+	 * @param WP_Screen $screen Screen object.
+	 * @return array
+	 */
+	public function show_event_meta_box_default( $hidden, $screen ) {
+		if ( isset( $screen->post_type ) && 'twec_event' === $screen->post_type ) {
 			$hidden = array_diff( $hidden, array( 'twec_event_details' ) );
 		}
 		return $hidden;
@@ -166,22 +202,8 @@ class TWEC_Meta_Boxes {
 		// phpcs:ignore WordPress.DateTime.RestrictedFunctions.date_date - Used for extracting time parts from stored datetime, not for current time
 		$end_time_only = $end_time ? $end_time : ( $end_date ? gmdate( 'H:i', strtotime( $end_date ) ) : '' );
 
-		$venues     = get_posts(
-			array(
-				'post_type'      => 'twec_venue',
-				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
-		);
-		$organizers = get_posts(
-			array(
-				'post_type'      => 'twec_organizer',
-				'posts_per_page' => -1,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
-			)
-		);
+		$venues     = planit_event_manager_get_admin_post_choices( 'twec_venue' );
+		$organizers = planit_event_manager_get_admin_post_choices( 'twec_organizer' );
 		?>
 		<div class="twec-event-details-meta-box">
 			<div id="twec-event-datetime-inline-notice" class="notice notice-error" style="display:none;padding:10px;margin:0 0 12px;"><p></p></div>
@@ -225,7 +247,7 @@ class TWEC_Meta_Boxes {
 					<select id="twec_venue" name="twec_venue">
 						<option value=""><?php esc_html_e( 'Select Venue', 'planit-event-manager' ); ?></option>
 						<?php foreach ( $venues as $venue ) : ?>
-							<option value="<?php echo absint( $venue->ID ); ?>" <?php selected( $venue_id, $venue->ID ); ?>><?php echo esc_html( $venue->post_title ); ?></option>
+							<option value="<?php echo absint( $venue['ID'] ); ?>" <?php selected( $venue_id, (int) $venue['ID'] ); ?>><?php echo esc_html( $venue['post_title'] ); ?></option>
 						<?php endforeach; ?>
 					</select>
 					<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=twec_venue' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Add New Venue', 'planit-event-manager' ); ?></a>
@@ -237,7 +259,7 @@ class TWEC_Meta_Boxes {
 					<select id="twec_organizer" name="twec_organizer">
 						<option value=""><?php esc_html_e( 'Select Organizer', 'planit-event-manager' ); ?></option>
 						<?php foreach ( $organizers as $organizer ) : ?>
-							<option value="<?php echo absint( $organizer->ID ); ?>" <?php selected( $organizer_id, $organizer->ID ); ?>><?php echo esc_html( $organizer->post_title ); ?></option>
+							<option value="<?php echo absint( $organizer['ID'] ); ?>" <?php selected( $organizer_id, (int) $organizer['ID'] ); ?>><?php echo esc_html( $organizer['post_title'] ); ?></option>
 						<?php endforeach; ?>
 					</select>
 					<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=twec_organizer' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Add New Organizer', 'planit-event-manager' ); ?></a>
@@ -423,9 +445,7 @@ class TWEC_Meta_Boxes {
 	 * @param int $post_id Post ID.
 	 */
 	public function save_event_meta( $post_id ) {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
-		if ( ! isset( $_POST['twec_event_meta_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['twec_event_meta_nonce'] ), 'twec_save_event_meta' ) ) {
-			// Invalid or absent metabox nonce: return (do not wp_die) so core can finish saves during autosave/revisions without this field.
+		if ( ! twec_verify_post_nonce_field( 'twec_event_meta_nonce', 'twec_save_event_meta' ) ) {
 			return;
 		}
 
@@ -598,9 +618,7 @@ class TWEC_Meta_Boxes {
 	 * @param int $post_id Post ID.
 	 */
 	public function save_venue_meta( $post_id ) {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
-		if ( ! isset( $_POST['twec_venue_meta_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['twec_venue_meta_nonce'] ), 'twec_save_venue_meta' ) ) {
-			// Invalid or absent metabox nonce: return (do not wp_die) so core can finish saves during autosave/revisions without this field.
+		if ( ! twec_verify_post_nonce_field( 'twec_venue_meta_nonce', 'twec_save_venue_meta' ) ) {
 			return;
 		}
 
@@ -630,9 +648,7 @@ class TWEC_Meta_Boxes {
 	 * @param int $post_id Post ID.
 	 */
 	public function save_organizer_meta( $post_id ) {
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified with wp_verify_nonce( wp_unslash( ... ), ... ).
-		if ( ! isset( $_POST['twec_organizer_meta_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['twec_organizer_meta_nonce'] ), 'twec_save_organizer_meta' ) ) {
-			// Invalid or absent metabox nonce: return (do not wp_die) so core can finish saves during autosave/revisions without this field.
+		if ( ! twec_verify_post_nonce_field( 'twec_organizer_meta_nonce', 'twec_save_organizer_meta' ) ) {
 			return;
 		}
 

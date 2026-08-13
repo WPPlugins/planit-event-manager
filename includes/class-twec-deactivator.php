@@ -17,13 +17,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Handles cleanup tasks when the plugin is deactivated.
  */
-class TWEC_Deactivator {
+if ( ! class_exists( 'TWEC_Deactivator', false ) ) {
 
-	/**
-	 * Deactivate the plugin.
-	 */
-	public static function deactivate() {
-		// Flush rewrite rules.
-		flush_rewrite_rules();
+	class TWEC_Deactivator {
+
+		/**
+		 * Deactivate the plugin.
+		 */
+		public static function deactivate() {
+			// Flush rewrite rules.
+			flush_rewrite_rules();
+		}
 	}
+
 }

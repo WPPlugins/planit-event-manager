@@ -2,9 +2,9 @@
 Contributors: brelandr
 Tags: event calendar, event manager, events, calendar, booking
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.15
+Stable tag: 1.0.17
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -48,7 +48,10 @@ Visit [https://landtechwebdesigns.com/planit-event-manager-premium](https://land
 * **Event Calendar Widget:** Upcoming events widget for sidebars to showcase your event calendar
 * **Event Calendar Shortcodes:** Easy calendar and list embedding anywhere on your site
 * **Event Calendar Search & Filter:** Powerful search and filtering to help visitors find events quickly
+* **PlanIt Event Search (AI, opt-in):** Natural-language event search block and shortcode for visitors when AI is enabled under Events → Settings
 * **Featured Images:** Add beautiful images to events in your event calendar
+* **SEO Schema Bridge:** Native Event JSON-LD with optional integration for Rank Math, SEOPress, Yoast SEO, and All in One SEO (Auto mode avoids duplicate structured data)
+* **Event Sitemap Page:** Optional HTML sitemap of all events for visitors and SEO (create from Events → Settings)
 
 = Premium Features (Available in Premium Version) =
 
@@ -90,6 +93,17 @@ Data sent: Your browser loads InstaWP; standard web data (for example IP address
 
 * [InstaWP](https://instawp.com/)
 * [Privacy Policy](https://instawp.com/privacy-policy/)
+
+=== WordPress AI / Connectors (optional) ===
+
+What it is: When you enable AI under **Events → Settings → AI**, PlanIt uses WordPress 7.0’s **WP AI Client** and your site’s configured **connector** (for example OpenAI or Anthropic via **Settings → Connectors**). PlanIt does not ship API keys.
+
+Data sent: Prompt text and event context (titles, dates, venue names, categories, excerpts) for admin assist; for the public Event Assistant and Event Search blocks, upcoming event titles/dates/URLs and the visitor’s question or search phrase. Visitor IP is used locally for rate limiting only and is not sent to the AI provider. RSVP emails, payment data, and attendee PII are not sent to AI providers.
+
+When: Only when you opt in via settings and a connector is configured.
+
+* [WordPress AI documentation](https://developer.wordpress.org/advanced-administration/wordpress-ai/)
+* Review your chosen connector plugin’s Terms of Service and Privacy Policy (for example OpenAI or Anthropic policies on their respective sites).
 
 == Try It Live ==
 
@@ -159,6 +173,23 @@ No. Charges completed **before** this feature was introduced are **not** backfil
 By default those screens require the **manage_options** capability. Developers can widen access with **`twec_manage_payment_log_cap`** (**Events → Payments**) and **`twec_manage_emails_cap`** (**Events → Emails**). The latter also uses **`option_page_capability_twec_settings_group`** so customized roles can submit the Emails settings form safely.
 
 == Changelog ==
+
+= 1.0.18 =
+* **SEO Schema Bridge**: Event schema output modes (Auto, PlanIt native, SEO plugin only, Off) with adapters for Rank Math, SEOPress, Yoast SEO, and All in One SEO; dismissible admin notices for duplicate or missing schema configurations.
+* **Event sitemap page**: Optionally create a public HTML sitemap page from Events → Settings (`[twec_event_sitemap]` shortcode, ItemList JSON-LD, grouped by month).
+
+= 1.0.17 =
+* **PlanIt Event Search**: Natural-language event search block, `[twec_event_search]` shortcode, and `POST planit/v1/ai/event-search` REST route with AI matching plus keyword fallback when no AI hits.
+* **Security**: Shared nonce verification helpers across admin saves, imports, exports, and AJAX; late escaping on outputs; inline JavaScript replaced with enqueued assets (RSVP, submission form, RRULE preview, map markers).
+* **API**: `wp_safe_remote_post` for Stripe/PayPal; RSVP REST route arg schemas; brief transients for AI public queries and event search.
+* **Performance**: Admin transients for venue/organizer dropdowns, WooCommerce ticket event lists, and dashboard week widget with cache invalidation on save.
+* **Admin**: Bulk AI publish prep, start/end date filters on the events list, Event Data metabox scroll cap; public assistant setting enables Event Assistant and Event Search on the front end.
+
+= 1.0.16 =
+* **WordPress 7.0 AI integration** (opt-in under Events → Settings → AI): Abilities API (`planit/*`), admin editor assist panel, command palette commands, public Event Assistant block with rate limiting.
+* REST: `planit/v1/ai/*` routes for draft descriptions, taxonomy suggestions, social snippets, alt text, and grounded public queries.
+* Classic editor: PlanIt AI Assist metabox fallback when the block editor is disabled for events.
+* Docs: `docs/AI-Integration.md`, `REST-API.md` AI section, readme External Services disclosure for configured AI connectors.
 
 = 1.0.15 =
 * New **PlanIt Compact Event List** block and `[twec_compact_list]` shortcode — dense table with date, event name, and category; click opens a preview popup (default) or the event page.
