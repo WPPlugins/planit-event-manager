@@ -90,6 +90,15 @@ class TWEC_Breadcrumbs {
 					'url'  => get_term_link( $term ),
 				);
 			}
+		} elseif ( class_exists( 'TWEC_Event_Sitemap', false ) && TWEC_Event_Sitemap::is_sitemap_page() ) {
+			$items[] = array(
+				'name' => _x( 'Events', 'breadcrumb label', 'planit-event-manager' ),
+				'url'  => get_post_type_archive_link( 'twec_event' ),
+			);
+			$items[] = array(
+				'name' => class_exists( 'TWEC_Event_Sitemap', false ) ? TWEC_Event_Sitemap::get_default_page_title() : __( 'Event Sitemap', 'planit-event-manager' ),
+				'url'  => get_permalink(),
+			);
 		} else {
 			return array();
 		}
@@ -111,7 +120,8 @@ class TWEC_Breadcrumbs {
 		if ( ! self::is_breadcrumb_json_enabled() ) {
 			return;
 		}
-		if ( ! is_post_type_archive( 'twec_event' ) && ! is_singular( 'twec_event' ) && ! is_tax( 'twec_event_category' ) && ! is_tax( 'twec_event_tag' ) ) {
+		$is_sitemap = class_exists( 'TWEC_Event_Sitemap', false ) && TWEC_Event_Sitemap::is_sitemap_page();
+		if ( ! $is_sitemap && ! is_post_type_archive( 'twec_event' ) && ! is_singular( 'twec_event' ) && ! is_tax( 'twec_event_category' ) && ! is_tax( 'twec_event_tag' ) ) {
 			return;
 		}
 		$raw = self::get_breadcrumb_items();

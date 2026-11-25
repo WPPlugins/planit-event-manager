@@ -35,6 +35,14 @@ if ( ! class_exists( 'TWEC_Activator', false ) ) {
 			$post_types->register_post_types();
 			$post_types->register_taxonomies();
 
+			$xml_sitemap_file = PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-xml-sitemap.php';
+			if ( is_readable( $xml_sitemap_file ) ) {
+				require_once $xml_sitemap_file;
+				if ( class_exists( 'TWEC_Xml_Sitemap', false ) ) {
+					TWEC_Xml_Sitemap::register_rewrite_rules();
+				}
+			}
+
 			// Flush rewrite rules.
 			flush_rewrite_rules();
 

@@ -30,6 +30,10 @@ class TWEC_SEO {
 	 * @return bool
 	 */
 	private static function is_json_ld_enabled() {
+		if ( class_exists( 'TWEC_SEO_Bridge', false ) ) {
+			return TWEC_SEO_Bridge::should_output_native_json_ld();
+		}
+
 		$settings = get_option( 'twec_settings', array() );
 		if ( isset( $settings['seo_json_ld'] ) && 'no' === $settings['seo_json_ld'] ) {
 			return false;
@@ -82,13 +86,13 @@ class TWEC_SEO {
 			return;
 		}
 
-		$data = self::build_event_data( $post->ID );
+		$data = self::get_event_data( $post->ID );
 		if ( empty( $data['name'] ) || empty( $data['url'] ) ) {
 			return;
 		}
 
 		if ( self::is_json_ld_enabled() ) {
-			$json_ld = self::build_json_ld( $data, $post->ID );
+			$json_ld = self::get_event_schema( $post->ID, $data );
 			if ( ! empty( $json_ld ) ) {
 				$json_ld = apply_filters( 'twec_event_json_ld', $json_ld, $post->ID, $data );
 				if ( ! empty( $json_ld ) ) {
@@ -104,13 +108,65 @@ class TWEC_SEO {
 	}
 
 	/**
+	 * Build flat event data for JSON-LD, SEO bridges, and social tags.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array<string, mixed>
+	 */
+	public static function get_event_data( $event_id ) {
+		$event_id = (int) $event_id;
+		if ( $event_id < 1 || 'twec_event' !== get_post_type( $event_id ) ) {
+			return array();
+		}
+
+		return self::build_event_data( $event_id );
+	}
+
+	/**
+	 * Build Schema.org Event entity (no @context) for SEO plugin adapters.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return array<string, mixed>
+	 */
+	public static function get_event_schema_entity( $event_id ) {
+		$data = self::get_event_data( $event_id );
+		if ( empty( $data['name'] ) || empty( $data['url'] ) ) {
+			return array();
+		}
+
+		$entity = self::build_event_entity( $data );
+		$entity = apply_filters( 'twec_event_schema_entity', $entity, $event_id, $data );
+
+		return is_array( $entity ) ? $entity : array();
+	}
+
+	/**
+	 * Build full JSON-LD document for native PlanIt output.
+	 *
+	 * @param int                $event_id Event post ID.
+	 * @param array<string,mixed> $data    Optional prebuilt event data.
+	 * @return array<string, mixed>
+	 */
+	public static function get_event_schema( $event_id, $data = null ) {
+		$event_id = (int) $event_id;
+		if ( ! is_array( $data ) || empty( $data ) ) {
+			$data = self::get_event_data( $event_id );
+		}
+		if ( empty( $data['name'] ) || empty( $data['url'] ) ) {
+			return array();
+		}
+
+		return self::build_json_ld( $data, $event_id );
+	}
+
+	/**
 	 * Build flat event data for JSON-LD and tags.
 	 *
 	 * @param int $event_id Post ID.
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	private static function build_event_data( $event_id ) {
-		$title   = get_the_title( $event_id );
+		$title   = wp_strip_all_tags( html_entity_decode( get_the_title( $event_id ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 		$excerpt = has_excerpt( $event_id ) ? get_the_excerpt( $event_id ) : '';
 		$desc    = $excerpt ? wp_strip_all_tags( $excerpt ) : '';
 		$content = get_post_field( 'post_content', $event_id );
@@ -166,21 +222,23 @@ class TWEC_SEO {
 		$place_location = self::get_location_for_schema( $venue_id, $event_id );
 		$virtual_loc    = self::get_virtual_location_for_schema( $virtual_url, $event_id, $url );
 
-		$cost   = get_post_meta( $event_id, '_twec_event_cost', true );
-		$ext    = get_post_meta( $event_id, '_twec_event_website', true );
-		$offers = array();
-		if ( $cost ) {
-			$offers = array(
-				'@type'         => 'Offer',
-				'price'         => wp_strip_all_tags( (string) $cost ),
-				'priceCurrency' => apply_filters( 'twec_seo_event_currency', 'USD', $event_id ),
-				'url'           => $url,
-				'availability'  => 'https://schema.org/InStock',
-			);
-		}
+		$cost = get_post_meta( $event_id, '_twec_event_cost', true );
+		$ext  = get_post_meta( $event_id, '_twec_event_website', true );
+		$ext  = $ext ? esc_url_raw( (string) $ext ) : '';
+
+		// Always emit Offer (Google recommends offers). Empty/free cost → price 0.
+		$offer_url = $ext ? $ext : $url;
+		$offers    = array(
+			'@type'         => 'Offer',
+			'price'         => self::normalize_offer_price( $cost ),
+			'priceCurrency' => apply_filters( 'twec_seo_event_currency', 'USD', $event_id ),
+			'url'           => $offer_url,
+			'availability'  => 'https://schema.org/InStock',
+		);
 
 		$organizer_schema = self::get_organizer_organization( $org_id, $event_id );
-		$location_out     = self::merge_event_locations( $attendance, $place_location, $virtual_loc, $ext ? esc_url_raw( $ext ) : '' );
+		$performer        = self::get_performer_for_schema( $event_id, $organizer_schema, $title );
+		$location_out     = self::merge_event_locations( $attendance, $place_location, $virtual_loc, $ext );
 
 		return array(
 			'name'              => $title,
@@ -193,10 +251,85 @@ class TWEC_SEO {
 			'attendance'        => $attendance,
 			'location'          => $location_out,
 			'offers'            => $offers,
-			'event_website'     => $ext ? esc_url_raw( $ext ) : '',
+			'performer'         => $performer,
+			'event_website'     => $ext,
 			'organizer_schema'  => $organizer_schema,
 			'organizer_post_id' => $org_id,
 		);
+	}
+
+	/**
+	 * Normalize ticket cost to a schema.org Offer price string.
+	 *
+	 * @param mixed $cost Raw cost meta (may be empty, "Free", "$25", etc.).
+	 * @return string Numeric price string (0 for free/unknown).
+	 */
+	private static function normalize_offer_price( $cost ) {
+		$raw = trim( wp_strip_all_tags( (string) $cost ) );
+		if ( '' === $raw || preg_match( '/^(free|complimentary|donation|tba|n\/?a|—|-)$/i', $raw ) ) {
+			return '0';
+		}
+
+		$num = preg_replace( '/[^0-9.]/', '', $raw );
+		if ( ! is_string( $num ) || '' === $num || '.' === $num ) {
+			return '0';
+		}
+
+		return $num;
+	}
+
+	/**
+	 * Build performer for Event schema (Google recommended field).
+	 *
+	 * Prefers `_twec_event_performer` meta, then organizer name, then site name, then event title.
+	 *
+	 * @param int                  $event_id         Event post ID.
+	 * @param array<string, mixed> $organizer_schema Organizer Organization array.
+	 * @param string               $event_title      Event title fallback.
+	 * @return array<string, string>
+	 */
+	private static function get_performer_for_schema( $event_id, $organizer_schema, $event_title ) {
+		$name = get_post_meta( $event_id, '_twec_event_performer', true );
+		$name = is_string( $name ) ? trim( wp_strip_all_tags( $name ) ) : '';
+
+		$org_id = (int) get_post_meta( $event_id, '_twec_event_organizer', true );
+		if ( '' === $name && $org_id > 0 && ! empty( $organizer_schema['name'] ) ) {
+			$name = trim( wp_strip_all_tags( (string) $organizer_schema['name'] ) );
+		}
+
+		// No dedicated performer/organizer — use the event title (often the act/name).
+		if ( '' === $name ) {
+			$name = trim( wp_strip_all_tags( (string) $event_title ) );
+		}
+
+		if ( '' === $name ) {
+			$site = get_bloginfo( 'name' );
+			$name = is_string( $site ) ? trim( wp_strip_all_tags( $site ) ) : '';
+		}
+
+		if ( '' === $name ) {
+			$name = 'Performer';
+		}
+
+		$type = apply_filters( 'twec_seo_performer_type', 'PerformingGroup', $event_id );
+		if ( ! in_array( $type, array( 'Person', 'PerformingGroup', 'MusicGroup', 'Organization' ), true ) ) {
+			$type = 'PerformingGroup';
+		}
+
+		$performer = array(
+			'@type' => $type,
+			'name'  => $name,
+		);
+
+		/**
+		 * Filter Event schema performer.
+		 *
+		 * @param array<string, string> $performer Performer node.
+		 * @param int                   $event_id  Event post ID.
+		 */
+		$filtered = apply_filters( 'twec_seo_performer', $performer, $event_id );
+
+		return is_array( $filtered ) && ! empty( $filtered['name'] ) ? $filtered : $performer;
 	}
 
 	/**
@@ -425,7 +558,13 @@ class TWEC_SEO {
 	 * @param int   $event_id Post ID.
 	 * @return array
 	 */
-	private static function build_json_ld( $data, $event_id ) {
+	/**
+	 * Build Event schema properties from flat event data.
+	 *
+	 * @param array<string, mixed> $data Event data from build_event_data().
+	 * @return array<string, mixed>
+	 */
+	private static function build_event_entity( $data ) {
 		$attendance = isset( $data['attendance'] ) ? (string) $data['attendance'] : 'in_person';
 
 		$event = array(
@@ -456,16 +595,28 @@ class TWEC_SEO {
 		if ( ! empty( $data['offers'] ) && is_array( $data['offers'] ) ) {
 			$event['offers'] = $data['offers'];
 		}
+		if ( ! empty( $data['performer'] ) && is_array( $data['performer'] ) ) {
+			$event['performer'] = $data['performer'];
+		}
 		if ( ! empty( $data['event_website'] ) ) {
 			$event['sameAs'] = $data['event_website'];
 		}
-		$org_for_event = null;
 		if ( ! empty( $data['organizer_schema'] ) && is_array( $data['organizer_schema'] ) ) {
-			$org_for_event = $data['organizer_schema'];
+			$event['organizer'] = $data['organizer_schema'];
 		}
-		if ( $org_for_event ) {
-			$event['organizer'] = $org_for_event;
-		}
+
+		return $event;
+	}
+
+	/**
+	 * Build JSON-LD array (Event or @graph).
+	 *
+	 * @param array<string, mixed> $data     From build_event_data.
+	 * @param int                  $event_id Post ID.
+	 * @return array<string, mixed>
+	 */
+	private static function build_json_ld( $data, $event_id ) {
+		$event = self::build_event_entity( $data );
 
 		$context = 'https://schema.org';
 		if ( ! self::is_json_ld_graph_enabled() ) {

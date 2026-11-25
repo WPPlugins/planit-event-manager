@@ -483,6 +483,7 @@ class TWEC_Payment_Log {
 			$month_start
 		);
 
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built with $wpdb->prepare() immediately above.
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {

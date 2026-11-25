@@ -26,6 +26,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <h2><?php esc_html_e( 'List shortcode', 'planit-event-manager' ); ?></h2>
 <p><code><?php echo esc_html( '[twec_list per_page="10" past_events="hide"]' ); ?></code></p>
+<h3><?php esc_html_e( 'Event sitemap', 'planit-event-manager' ); ?></h3>
+<p><code><?php echo esc_html( '[twec_event_sitemap]' ); ?></code> <?php esc_html_e( 'or', 'planit-event-manager' ); ?> <code><?php echo esc_html( '[twec_event_sitemap past_events="show" group_by="category"]' ); ?></code></p>
+<p><?php esc_html_e( 'Create a ready-made page from Events → Settings → Event sitemap page, or embed the shortcode on any page.', 'planit-event-manager' ); ?></p>
+<h3><?php esc_html_e( 'XML event sitemap (Google & Bing)', 'planit-event-manager' ); ?></h3>
+<p><?php esc_html_e( 'When enabled under Events → Settings, PlanIt publishes an XML sitemap at /twec-events-sitemap.xml and registers with WordPress core sitemaps. Submit the URL shown on the Event sitemap settings section to Google Search Console or Bing Webmaster Tools.', 'planit-event-manager' ); ?></p>
 <ul>
 	<li><code>per_page</code> — <?php esc_html_e( 'number of events per page', 'planit-event-manager' ); ?></li>
 	<li><code>past_events</code> — <?php esc_html_e( 'hide (upcoming), or show / all / yes / include (and similar) to include past events', 'planit-event-manager' ); ?></li>

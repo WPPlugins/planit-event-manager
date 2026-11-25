@@ -3,16 +3,15 @@
  * Plugin Name: PlanIt Event Manager
  * Plugin URI: https://wordpress.org/plugins/planit-event-manager
  * Description: A free event calendar plugin with calendar views (day, month), list view, venues, organizers, and more. Upgrade to Premium for advanced features!
- * Version: 1.0.17
+ * Version: 1.0.19
  * Author: Land Tech Web Designs, Corp
  * Author URI: https://landtechwebdesigns.com
  * License: GPL-2.0+
  * License URI: http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain: planit-event-manager
  * Domain Path: /languages
- * Requires at least: 6.2
+ * Requires at least: 6.5
  * Requires PHP: 7.4
- * Tested up to: 7.0
  *
  * @package The_Event_Calendar
  */
@@ -122,7 +121,7 @@ define( 'PLANIT_EVENT_MANAGER_BOOTSTRAP_DONE', true );
  * This plugin’s directory, basename, and file (always defined for activation hooks and path checks).
  */
 if ( ! defined( 'PLANIT_EVENT_MANAGER_VERSION' ) ) {
-	define( 'PLANIT_EVENT_MANAGER_VERSION', '1.0.17' );
+	define( 'PLANIT_EVENT_MANAGER_VERSION', '1.0.19' );
 }
 if ( ! defined( 'PLANIT_EVENT_MANAGER_FILE' ) ) {
 	define( 'PLANIT_EVENT_MANAGER_FILE', __FILE__ );
@@ -168,6 +167,11 @@ TWEC_AI::init();
 TWEC_Abilities::init();
 TWEC_Admin_Event_List::init();
 add_action( 'admin_init', array( 'TWEC_Meta_Boxes', 'init' ), 1 );
+
+require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-event-sitemap.php';
+require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-xml-sitemap.php';
+add_action( 'plugins_loaded', array( 'TWEC_Event_Sitemap', 'init' ), 2 );
+add_action( 'plugins_loaded', array( 'TWEC_Xml_Sitemap', 'init' ), 2 );
 
 /**
  * Whether PlanIt Event Manager Premium is active (site or network).

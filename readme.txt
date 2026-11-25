@@ -1,10 +1,10 @@
-=== PlanIt Event Manager – Responsive Event Calendar & Management Plugin ===
+=== PlanIt Event Manager ===
 Contributors: brelandr
 Tags: event calendar, event manager, events, calendar, booking
-Requires at least: 6.2
-Tested up to: 7.1
+Requires at least: 6.5
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.17
+Stable tag: 1.0.19
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -173,6 +173,10 @@ No. Charges completed **before** this feature was introduced are **not** backfil
 By default those screens require the **manage_options** capability. Developers can widen access with **`twec_manage_payment_log_cap`** (**Events → Payments**) and **`twec_manage_emails_cap`** (**Events → Emails**). The latter also uses **`option_page_capability_twec_settings_group`** so customized roles can submit the Emails settings form safely.
 
 == Changelog ==
+
+= 1.0.19 =
+* Fix: Calendar Interactivity API on WordPress 7.2 — wrap `data-wp-html` state with `wp_interactivity_as_dangerous_html()` / `asDangerousHTML()` so the month grid is not cleared on hydration or AJAX navigation.
+* Fix: Plugin Check errors — translators comments, escaping, prepared SQL ignore, CSV fclose ignores; remove Tested up to from plugin header; Requires at least 6.5 for Interactivity API.
 
 = 1.0.18 =
 * **SEO Schema Bridge**: Event schema output modes (Auto, PlanIt native, SEO plugin only, Off) with adapters for Rank Math, SEOPress, Yoast SEO, and All in One SEO; dismissible admin notices for duplicate or missing schema configurations.

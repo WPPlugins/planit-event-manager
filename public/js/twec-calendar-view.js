@@ -5,9 +5,27 @@
  * Compact payload v2: `fetchCalendar` hydrates from `grid` via `window.twecCalendarHtmlFromStructuredGrid`
  * (`twec-calendar-grid-client.js`), bound in place so behaviour matches non-Interactivity `twec-public.js`.
  *
+ * WordPress 7.2+: `data-wp-html` only renders values from `asDangerousHTML()`; plain strings empty the node.
+ *
  * @package PlanIt_Event_Manager
  */
-import { store } from '@wordpress/interactivity';
+import * as wpInteractivity from '@wordpress/interactivity';
+
+const { store } = wpInteractivity;
+
+/**
+ * Mark calendar HTML as trusted for `data-wp-html` (WP 7.2+).
+ * Namespace import keeps WP 6.5–7.1 working when `asDangerousHTML` is not exported.
+ *
+ * @param {string} html Trusted markup from PlanIt AJAX / grid builder (not user context).
+ * @return {*} Dangerous-HTML token, or the original string on older WordPress.
+ */
+function twecTrustCalendarHtml( html ) {
+	if ( typeof wpInteractivity.asDangerousHTML === 'function' ) {
+		return wpInteractivity.asDangerousHTML( html );
+	}
+	return html;
+}
 
 /**
  * Format Y-m-d (aligns with classic TWEC.navigate).
@@ -133,7 +151,7 @@ async function fetchCalendar( state ) {
 				}
 			}
 			if ( nextHtml ) {
-				state.calendarHtml = nextHtml;
+				state.calendarHtml = twecTrustCalendarHtml( nextHtml );
 			}
 			const root = document.querySelector(
 				'.twec-calendar-wrapper[data-wp-interactive="planit/calendar"]'
@@ -160,19 +178,14 @@ async function fetchCalendar( state ) {
 	}
 }
 
+/*
+ * Do not declare title / calendarHtml / date / ajaxUrl / etc. here.
+ * Those come from wp_interactivity_state(). Empty client defaults overwrite the
+ * WP 7.2 {"wpServerHtml":true} marker and wipe data-wp-html / data-wp-text.
+ */
 const twecCalendarStoreApis = store( 'planit/calendar', {
 	state: {
-		title: '',
-		calendarHtml: '',
 		isLoading: false,
-		view: 'month',
-		date: '',
-		ajaxUrl: '',
-		nonce: '',
-		calPub: '',
-		ticketCta: '0',
-		category: '',
-		tag: '',
 	},
 	actions: {
 		async loadCalendar() {

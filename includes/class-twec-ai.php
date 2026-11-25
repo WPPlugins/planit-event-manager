@@ -1555,8 +1555,8 @@ class TWEC_AI {
 		printf(
 			/* translators: 1: success count, 2: failed count */
 			esc_html__( 'AI Publish prep finished: %1$d updated, %2$d failed.', 'planit-event-manager' ),
-			$success,
-			$failed
+			absint( $success ),
+			absint( $failed )
 		);
 		if ( $skipped > 0 ) {
 			printf(
@@ -2170,10 +2170,11 @@ class TWEC_AI {
 			array(
 				'restUrl' => esc_url_raw( rest_url( 'planit/v1/ai/event-search' ) ),
 				'i18n'    => array(
-					'loading'  => __( 'Searching events…', 'planit-event-manager' ),
-					'empty'    => __( 'No matching events found. Try different words.', 'planit-event-manager' ),
-					'error'    => __( 'Search failed. Please try again.', 'planit-event-manager' ),
-					'results'  => __( '%d events found', 'planit-event-manager' ),
+					'loading'   => __( 'Searching events…', 'planit-event-manager' ),
+					'empty'     => __( 'No matching events found. Try different words.', 'planit-event-manager' ),
+					'error'     => __( 'Search failed. Please try again.', 'planit-event-manager' ),
+					/* translators: %d: number of matching events. */
+					'results'   => __( '%d events found', 'planit-event-manager' ),
 					'oneResult' => __( '1 event found', 'planit-event-manager' ),
 				),
 			)

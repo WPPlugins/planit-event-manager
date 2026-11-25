@@ -1,0 +1,19 @@
+═══════════════════════════════════════════════════════════════
+  ⚠️  FREE PLUGIN VERSION  ⚠️
+═══════════════════════════════════════════════════════════════
+
+Plugin Name: PlanIt Event Manager
+Main File: planit-event-manager.php
+Directory: /Users/randy/wordpress-plugins/planit-event-manager
+Text Domain: planit-event-manager
+License: GPL-2.0+
+
+═══════════════════════════════════════════════════════════════
+⚠️  WARNING: This is the FREE version for WordPress.org
+═══════════════════════════════════════════════════════════════
+
+DO NOT confuse this with the PREMIUM version located at:
+/Users/randy/wordpress-plugins/planit-event-manager-premium
+
+═══════════════════════════════════════════════════════════════
+

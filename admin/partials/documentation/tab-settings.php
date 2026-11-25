@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <h3><?php esc_html_e( 'SEO', 'planit-event-manager' ); ?></h3>
 <ul>
-	<li><?php esc_html_e( 'JSON-LD for events (single object or optional @graph), BreadcrumbList JSON-LD, Open Graph / Twitter tags — toggle to avoid duplicate output if your SEO plugin already covers events.', 'planit-event-manager' ); ?></li>
+	<li><?php esc_html_e( 'Event schema output: Auto (recommended), PlanIt native, SEO plugin only, or Off — integrates with Rank Math, SEOPress, Yoast SEO, and All in One SEO. Optional @graph for native output, BreadcrumbList JSON-LD, and Open Graph / Twitter tags.', 'planit-event-manager' ); ?></li>
 </ul>
 
 <h3><?php esc_html_e( 'URLs', 'planit-event-manager' ); ?></h3>

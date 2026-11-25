@@ -80,11 +80,15 @@ $twec_show_quick_add = class_exists( 'TWEC_Public', false )
 	&& apply_filters( 'twec_quick_add_show', true );
 
 if ( $twec_use_interactivity ) {
+	// WP 7.2+: data-wp-html requires wp_interactivity_as_dangerous_html() (via twec_interactivity_trusted_html).
+	$twec_calendar_html_state = function_exists( 'twec_interactivity_trusted_html' )
+		? twec_interactivity_trusted_html( $initial_html )
+		: $initial_html;
 	wp_interactivity_state(
 		'planit/calendar',
 		array(
 			'title'        => $calendar_title,
-			'calendarHtml' => $initial_html,
+			'calendarHtml' => $twec_calendar_html_state,
 			'isLoading'    => false,
 			'view'         => $view,
 			'date'         => $current_date,
@@ -168,9 +172,9 @@ if ( $twec_use_interactivity ) {
 		</div>
 		<div class="twec-calendar-view" <?php echo $twec_use_interactivity ? ' data-wp-html="state.calendarHtml"' : ''; ?>>
 			<?php
-			// Always SSR the first paint: Interactivity `data-wp-html` depends on client hydration + merged
-			// server state. If the module fails or state is empty, omitting this leaves a blank calendar
-			// (jQuery init skips [data-wp-interactive] wrappers). Interactive navigation still updates via state.
+			// Always SSR the first paint. On WP 7.2+, server state uses wp_interactivity_as_dangerous_html()
+			// so the JSON marker {"wpServerHtml":true} keeps this markup; the client updates via asDangerousHTML().
+			// jQuery init skips [data-wp-interactive] wrappers — omitting SSR leaves a blank calendar if hydration fails.
 			echo $initial_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Server-rendered calendar HTML is escaped in render methods.
 			?>
 		</div>

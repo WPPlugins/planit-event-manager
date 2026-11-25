@@ -17,7 +17,8 @@ $settings                   = get_option( 'twec_settings', array() );
 $hide_past_events           = isset( $settings['hide_past_events'] ) ? $settings['hide_past_events'] : 'no';
 $events_per_page            = isset( $settings['events_per_page'] ) ? $settings['events_per_page'] : 10;
 $google_maps_api_key        = isset( $settings['google_maps_api_key'] ) ? $settings['google_maps_api_key'] : '';
-$seo_json_ld                = isset( $settings['seo_json_ld'] ) ? $settings['seo_json_ld'] : 'yes';
+$seo_schema_mode            = class_exists( 'TWEC_SEO_Bridge', false ) ? TWEC_SEO_Bridge::get_schema_mode() : ( ( isset( $settings['seo_json_ld'] ) && 'no' === $settings['seo_json_ld'] ) ? 'off' : 'auto' );
+$seo_schema_status          = class_exists( 'TWEC_SEO_Bridge', false ) ? TWEC_SEO_Bridge::get_settings_status_label() : '';
 $seo_json_ld_graph          = isset( $settings['seo_json_ld_graph'] ) ? $settings['seo_json_ld_graph'] : 'no';
 $seo_og                     = isset( $settings['seo_og'] ) ? $settings['seo_og'] : 'yes';
 $hierarchical_urls          = isset( $settings['hierarchical_event_urls'] ) ? $settings['hierarchical_event_urls'] : 'no';
@@ -86,6 +87,14 @@ $ics_subscribe_url = add_query_arg( 'twec_feed', 'ics', home_url( '/' ) );
 	<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 	
 	<?php settings_errors( 'twec_settings' ); ?>
+	<?php if ( class_exists( 'TWEC_Event_Sitemap', false ) ) : ?>
+		<div class="notice notice-info inline" style="margin: 12px 0 16px; padding: 10px 12px;">
+			<p style="margin: 0;">
+				<?php esc_html_e( 'Event sitemap:', 'planit-event-manager' ); ?>
+				<a class="button button-secondary" href="<?php echo esc_url( TWEC_Event_Sitemap::get_admin_page_url() ); ?>" style="margin-left: 8px; vertical-align: middle;"><?php esc_html_e( 'Open Event Sitemap', 'planit-event-manager' ); ?></a>
+			</p>
+		</div>
+	<?php endif; ?>
 	
 		<?php echo wp_kses_post( TWEC_Premium::get_upgrade_notice( '', 'admin' ) ); ?>
 	
@@ -123,13 +132,20 @@ $ics_subscribe_url = add_query_arg( 'twec_feed', 'ics', home_url( '/' ) );
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><?php esc_html_e( 'SEO: JSON-LD for events', 'planit-event-manager' ); ?></th>
+				<th scope="row">
+					<label for="seo_schema_mode"><?php esc_html_e( 'SEO: Event schema output', 'planit-event-manager' ); ?></label>
+				</th>
 				<td>
-					<select name="twec_settings[seo_json_ld]" id="seo_json_ld">
-						<option value="yes" <?php selected( $seo_json_ld, 'yes' ); ?>><?php esc_html_e( 'Enabled', 'planit-event-manager' ); ?></option>
-						<option value="no" <?php selected( $seo_json_ld, 'no' ); ?>><?php esc_html_e( 'Disabled', 'planit-event-manager' ); ?></option>
+					<select name="twec_settings[seo_schema_mode]" id="seo_schema_mode">
+						<option value="auto" <?php selected( $seo_schema_mode, 'auto' ); ?>><?php esc_html_e( 'Auto — use SEO plugin when available, otherwise PlanIt native', 'planit-event-manager' ); ?></option>
+						<option value="native" <?php selected( $seo_schema_mode, 'native' ); ?>><?php esc_html_e( 'PlanIt native JSON-LD only', 'planit-event-manager' ); ?></option>
+						<option value="plugin" <?php selected( $seo_schema_mode, 'plugin' ); ?>><?php esc_html_e( 'SEO plugin only (Rank Math, SEOPress, Yoast, or AIOSEO)', 'planit-event-manager' ); ?></option>
+						<option value="off" <?php selected( $seo_schema_mode, 'off' ); ?>><?php esc_html_e( 'Off', 'planit-event-manager' ); ?></option>
 					</select>
-					<p class="description"><?php esc_html_e( 'On single event pages, output Schema.org Event structured data in the head (recommended for search).', 'planit-event-manager' ); ?></p>
+					<?php if ( $seo_schema_status ) : ?>
+						<p class="description"><?php echo esc_html( $seo_schema_status ); ?></p>
+					<?php endif; ?>
+					<p class="description"><?php esc_html_e( 'On single event pages, output Schema.org Event structured data. Auto mode feeds your SEO plugin when detected to avoid duplicate JSON-LD.', 'planit-event-manager' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -139,7 +155,7 @@ $ics_subscribe_url = add_query_arg( 'twec_feed', 'ics', home_url( '/' ) );
 						<option value="no" <?php selected( $seo_json_ld_graph, 'no' ); ?>><?php esc_html_e( 'Single Event object (default)', 'planit-event-manager' ); ?></option>
 						<option value="yes" <?php selected( $seo_json_ld_graph, 'yes' ); ?>><?php esc_html_e( 'Use @graph with linked Organization and Event', 'planit-event-manager' ); ?></option>
 					</select>
-					<p class="description"><?php esc_html_e( 'Optional richer JSON-LD graph. Validate with Google’s Rich Results Test. Use one graph style to avoid duplicate SEO plugin output.', 'planit-event-manager' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Optional richer JSON-LD graph (PlanIt native output only). Validate with Google’s Rich Results Test.', 'planit-event-manager' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -401,9 +417,23 @@ $ics_subscribe_url = add_query_arg( 'twec_feed', 'ics', home_url( '/' ) );
 		if ( is_readable( PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-ai.php' ) ) {
 			include PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-ai.php';
 		}
+		if ( is_readable( PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-event-sitemap-options.php' ) ) {
+			include PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-event-sitemap-options.php';
+		}
 		?>
 		<?php submit_button(); ?>
 	</form>
+
+	<?php
+	$twec_sitemap_partial = PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-event-sitemap.php';
+	$twec_sitemap_debug   = PLANIT_EVENT_MANAGER_DIR . 'admin/partials/twec-admin-settings-event-sitemap-debug.php';
+	if ( is_readable( $twec_sitemap_partial ) ) {
+		include $twec_sitemap_partial;
+	}
+	if ( is_readable( $twec_sitemap_debug ) ) {
+		include $twec_sitemap_debug;
+	}
+	?>
 	
 	<div class="twec-settings-section" style="margin-top: 30px; padding: 20px; background: #fff; border: 1px solid #ccd0d4;">
 		<h2><?php esc_html_e( 'Fix Permalink Issues', 'planit-event-manager' ); ?></h2>
@@ -490,6 +520,11 @@ $ics_subscribe_url = add_query_arg( 'twec_feed', 'ics', home_url( '/' ) );
 			<li><code>tag</code> - Filter by tag slug</li>
 		</ul>
 		<p><?php esc_html_e( 'You can also visit the events archive page at:', 'planit-event-manager' ); ?> <a href="<?php echo esc_url( get_post_type_archive_link( 'twec_event' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( get_post_type_archive_link( 'twec_event' ) ); ?></a></p>
+		<p><?php esc_html_e( 'HTML event sitemap (all events on one page):', 'planit-event-manager' ); ?> <code>[twec_event_sitemap]</code>
+			<?php if ( class_exists( 'TWEC_Event_Sitemap', false ) && TWEC_Event_Sitemap::get_page_url() ) : ?>
+				— <a href="<?php echo esc_url( TWEC_Event_Sitemap::get_page_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'View sitemap page', 'planit-event-manager' ); ?></a>
+			<?php endif; ?>
+		</p>
 	</div>
 </div>
 <?php

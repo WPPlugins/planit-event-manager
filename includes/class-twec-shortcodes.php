@@ -57,7 +57,7 @@ class TWEC_Shortcodes {
 		}
 		$from = array( '“', '”', '„', '‟', '«', '»', '‘', '’', '‚', '‛', '′', '″', '‴' );
 		$to_d = array( '"', '"', '"', '"', '"', '"', "'", "'", "'", "'", "'", '"', '"', '"' );
-		foreach ( array( 'twec_list', 'twec_compact_list', 'twec_calendar' ) as $tag ) {
+		foreach ( array( 'twec_list', 'twec_compact_list', 'twec_calendar', 'twec_event_sitemap' ) as $tag ) {
 			$pattern = '/\[' . preg_quote( $tag, '/' ) . '\b[^\]]*\]/u';
 			$html    = (string) preg_replace_callback(
 				$pattern,

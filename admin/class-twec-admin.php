@@ -176,6 +176,10 @@ class TWEC_Admin {
 	 * Add admin menu.
 	 */
 	public function add_admin_menu() {
+		if ( class_exists( 'TWEC_Event_Sitemap', false ) ) {
+			TWEC_Event_Sitemap::register_admin_menu();
+		}
+
 		add_submenu_page(
 			'edit.php?post_type=twec_event',
 			__( 'Event Calendar Settings', 'planit-event-manager' ),
@@ -376,6 +380,7 @@ class TWEC_Admin {
 			}
 			$this->delete_test_events();
 		}
+
 	}
 
 	/**
@@ -675,11 +680,21 @@ class TWEC_Admin {
 			$sanitized['google_maps_api_key'] = sanitize_text_field( wp_unslash( $input['google_maps_api_key'] ) );
 		}
 
-		if ( isset( $input['seo_json_ld'] ) ) {
+		if ( isset( $input['seo_schema_mode'] ) ) {
+			$mode = sanitize_key( wp_unslash( $input['seo_schema_mode'] ) );
+			if ( class_exists( 'TWEC_SEO_Bridge', false ) && in_array( $mode, TWEC_SEO_Bridge::get_schema_modes(), true ) ) {
+				$sanitized['seo_schema_mode'] = $mode;
+			} else {
+				$sanitized['seo_schema_mode'] = 'auto';
+			}
+			$sanitized['seo_json_ld'] = ( 'off' === $sanitized['seo_schema_mode'] ) ? 'no' : 'yes';
+		} elseif ( isset( $input['seo_json_ld'] ) ) {
 			$j                        = sanitize_text_field( wp_unslash( $input['seo_json_ld'] ) );
 			$sanitized['seo_json_ld'] = in_array( $j, array( 'yes', 'no' ), true ) ? $j : 'yes';
+			$sanitized['seo_schema_mode'] = ( 'no' === $sanitized['seo_json_ld'] ) ? 'off' : 'auto';
 		} else {
-			$sanitized['seo_json_ld'] = 'yes';
+			$sanitized['seo_json_ld']     = 'yes';
+			$sanitized['seo_schema_mode'] = 'auto';
 		}
 
 		if ( isset( $input['seo_og'] ) ) {
@@ -687,6 +702,20 @@ class TWEC_Admin {
 			$sanitized['seo_og'] = in_array( $o, array( 'yes', 'no' ), true ) ? $o : 'yes';
 		} else {
 			$sanitized['seo_og'] = 'yes';
+		}
+
+		if ( isset( $input['event_xml_sitemap'] ) ) {
+			$xml_mode                          = sanitize_text_field( wp_unslash( $input['event_xml_sitemap'] ) );
+			$sanitized['event_xml_sitemap']    = in_array( $xml_mode, array( 'yes', 'no' ), true ) ? $xml_mode : 'yes';
+		} else {
+			$sanitized['event_xml_sitemap'] = 'yes';
+		}
+
+		if ( isset( $input['event_xml_sitemap_past_events'] ) ) {
+			$past_mode                                   = sanitize_text_field( wp_unslash( $input['event_xml_sitemap_past_events'] ) );
+			$sanitized['event_xml_sitemap_past_events'] = in_array( $past_mode, array( 'default', 'hide', 'show' ), true ) ? $past_mode : 'default';
+		} else {
+			$sanitized['event_xml_sitemap_past_events'] = 'default';
 		}
 
 		if ( isset( $input['seo_json_ld_graph'] ) ) {

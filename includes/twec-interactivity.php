@@ -10,6 +10,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Mark trusted calendar HTML for the Interactivity `data-wp-html` directive.
+ *
+ * WordPress 7.2+ only renders `data-wp-html` from values returned by
+ * `wp_interactivity_as_dangerous_html()`. Plain strings empty the node on the
+ * server and client. The calendar markup is built by PlanIt (not user context).
+ *
+ * Shared free/premium helper name — define once if both plugins load.
+ *
+ * @since 1.0.19
+ *
+ * @param string $html Calendar HTML from PlanIt render methods.
+ * @return string|\WP_Interactivity_Dangerous_HTML Token on WP 7.2+, string otherwise.
+ */
+if ( ! function_exists( 'twec_interactivity_trusted_html' ) ) {
+	/**
+	 * @param string $html Calendar HTML from PlanIt render methods.
+	 * @return string|\WP_Interactivity_Dangerous_HTML
+	 */
+	function twec_interactivity_trusted_html( $html ) {
+		$html = (string) $html;
+		if ( function_exists( 'wp_interactivity_as_dangerous_html' ) ) {
+			return wp_interactivity_as_dangerous_html( $html );
+		}
+		return $html;
+	}
+}
+
+/**
  * Whether the front-end calendar should use the Interactivity API store.
  *
  * Respects: WP 6.5+ APIs, Settings > "Calendar: Interactivity API", shortcode `interactivity`,

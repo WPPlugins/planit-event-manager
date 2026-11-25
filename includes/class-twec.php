@@ -81,6 +81,10 @@ if ( ! class_exists( 'TWEC', false ) ) {
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-search.php';
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-review-request.php';
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-seo.php';
+			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-seo-bridge.php';
+			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-yoast-event-schema.php';
+			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-event-sitemap.php';
+			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-xml-sitemap.php';
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-permalinks.php';
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-breadcrumbs.php';
 			require_once PLANIT_EVENT_MANAGER_DIR . 'includes/class-twec-rest.php';
@@ -187,6 +191,9 @@ if ( ! class_exists( 'TWEC', false ) ) {
 			$shortcodes = new TWEC_Shortcodes();
 
 			TWEC_SEO::init();
+			TWEC_SEO_Bridge::init();
+			TWEC_Event_Sitemap::init();
+			TWEC_Xml_Sitemap::init();
 			TWEC_REST::init();
 			TWEC_View_Counter::init();
 			TWEC_Premium_Pillars::init();

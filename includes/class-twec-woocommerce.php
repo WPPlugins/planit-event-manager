@@ -197,7 +197,7 @@ class TWEC_WooCommerce {
 		if ( empty( $msgs ) ) {
 			return;
 		}
-		throw new \Exception( implode( ' ', array_map( 'wp_strip_all_tags', $msgs ) ) );
+		throw new \Exception( esc_html( implode( ' ', array_map( 'wp_strip_all_tags', $msgs ) ) ) );
 	}
 
 	/**
@@ -903,6 +903,7 @@ class TWEC_WooCommerce {
 				)
 			);
 		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing php://output CSV stream; WP_Filesystem has no equivalent.
 		fclose( $out );
 		exit;
 	}

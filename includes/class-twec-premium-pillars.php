@@ -971,6 +971,7 @@ class TWEC_Premium_Pillars {
 			$name  = (string) get_post_meta( $event_id, '_twec_rsvp_names_' . md5( $email ), true );
 			fputcsv( $out, array( $email, $name, $token ) );
 		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing php://output CSV stream; WP_Filesystem has no equivalent.
 		fclose( $out );
 		exit;
 	}
