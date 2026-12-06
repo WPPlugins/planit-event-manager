@@ -1,0 +1,107 @@
+== Changelog (earlier releases) ==
+
+The current release is listed in readme.txt. Older entries are kept here to keep readme.txt small.
+
+= 1.0.19 =
+* Fix: Calendar Interactivity API on WordPress 7.2 — wrap `data-wp-html` state with `wp_interactivity_as_dangerous_html()` / `asDangerousHTML()` so the month grid is not cleared on hydration or AJAX navigation.
+* Fix: Plugin Check errors — translators comments, escaping, prepared SQL ignore, CSV fclose ignores; remove Tested up to from plugin header; Requires at least 6.5 for Interactivity API.
+
+= 1.0.18 =
+* **SEO Schema Bridge**: Event schema output modes (Auto, PlanIt native, SEO plugin only, Off) with adapters for Rank Math, SEOPress, Yoast SEO, and All in One SEO; dismissible admin notices for duplicate or missing schema configurations.
+* **Event sitemap page**: Optionally create a public HTML sitemap page from Events → Settings (`[twec_event_sitemap]` shortcode, ItemList JSON-LD, grouped by month).
+
+= 1.0.17 =
+* **PlanIt Event Search**: Natural-language event search block, `[twec_event_search]` shortcode, and `POST planit/v1/ai/event-search` REST route with AI matching plus keyword fallback when no AI hits.
+* **Security**: Shared nonce verification helpers across admin saves, imports, exports, and AJAX; late escaping on outputs; inline JavaScript replaced with enqueued assets (RSVP, submission form, RRULE preview, map markers).
+* **API**: `wp_safe_remote_post` for Stripe/PayPal; RSVP REST route arg schemas; brief transients for AI public queries and event search.
+* **Performance**: Admin transients for venue/organizer dropdowns, WooCommerce ticket event lists, and dashboard week widget with cache invalidation on save.
+* **Admin**: Bulk AI publish prep, start/end date filters on the events list, Event Data metabox scroll cap; public assistant setting enables Event Assistant and Event Search on the front end.
+
+= 1.0.16 =
+* **WordPress 7.0 AI integration** (opt-in under Events → Settings → AI): Abilities API (`planit/*`), admin editor assist panel, command palette commands, public Event Assistant block with rate limiting.
+* REST: `planit/v1/ai/*` routes for draft descriptions, taxonomy suggestions, social snippets, alt text, and grounded public queries.
+* Classic editor: PlanIt AI Assist metabox fallback when the block editor is disabled for events.
+* Docs: `docs/AI-Integration.md`, `REST-API.md` AI section, readme External Services disclosure for configured AI connectors.
+
+= 1.0.15 =
+* New **PlanIt Compact Event List** block and `[twec_compact_list]` shortcode — dense table with date, event name, and category; click opens a preview popup (default) or the event page.
+* Block editor: calendar, event list, and compact list blocks always register from the free plugin (stable when Premium is active); live ServerSideRender previews in the editor.
+* Front end: responsive calendar and list CSS (overflow and theme width fixes); guard against duplicate plugin folders on re-upload (`planit-event-manager-1`, etc.).
+* Debug: calendar query logging gated by `WP_DEBUG` and `WP_DEBUG_LOG` only.
+* Zip packaging: `create-plugin-zip.sh` stages files under a `planit-event-manager/` top-level folder for correct WordPress installs.
+
+= 1.0.14 =
+* Readme: **Tested up to: 7.0** (WordPress 7.0). **Requires PHP: 7.4** (aligns with WordPress 7.0 dropping PHP 7.2/7.3). Plugin header updated accordingly.
+
+= 1.0.13 =
+* Admin (**Plugins**): **Try Premium (live demo)** added to plugin **action links** (InstaWP), in addition to row meta — matches visibility of **Settings** / **Documentation**.
+
+= 1.0.12 =
+* Readme: **PlanIt Premium** live demo link (InstaWP) in the plugin Description, **External services**, and **Try It Live** so [wordpress.org/plugins/planit-event-manager](https://wordpress.org/plugins/planit-event-manager/) showcases both the free Playground preview and the Premium sandbox.
+* Admin: `PLANIT_PREMIUM_LIVE_DEMO_URL` plus **Premium live demo** link in **Plugins →** row meta.
+
+= 1.0.11 =
+* REST: `planit/v1/events/quick-add` — `status` uses `sanitize_callback` so only `draft` or `publish` is accepted (defaults to `draft`).
+* REST: `planit/v1/recurrence/preview` — route `args` include `sanitize_callback` for `nonce`, `post_id`, `rrule`, and `exdates`; preview merges JSON body with REST parameters when the client sends standard form-encoded or query params.
+
+= 1.0.10 =
+* Payments: **`wp_twec_payment_log`** table (dbDelta); **Events → Payments** admin list (`WP_List_Table`) with filters (event, gateway, date range, search). Row detail view via `payment_id`.
+* Stripe / PayPal: webhooks call `TWEC_Payment_Log::insert_*` idempotently; legacy event meta and actions unchanged.
+* Emails: **Events → Emails** for RSVP reminder subject/body templates and HTML payment receipts (Stripe + PayPal when payer email is present); placeholders via `TWEC_Email_Templates`; optional BCC-to-admin field.
+* `twec_db_version` + `TWEC_Payment_Log::maybe_install()` on `plugins_loaded` for upgrades that skipped activation hooks.
+* **Note:** Stripe/PayPal charges **before** upgrading are **not** backfilled—only subsequent successful webhooks generate log rows.
+* Docs: **`REST-API.md`** — documents `POST /wp-json/planit/v1/recurrence/preview` (RRULE preview); `POST /wp-json/planit/v1/rsvp/checkin` (staff check-in) and the equivalent **`/rsvp-scan`** alias; plus how `planit/v1` interacts with Premium licensing.
+* REST: RSVP staff check-in routes include per-user **minute rate limiting** (see `REST-API.md`; filter `twec_rsvp_checkin_rate_limit_per_minute`).
+
+= 1.0.9 =
+* Wrap `TWEC_Post_Types` in `if ( ! class_exists( 'TWEC_Post_Types' ) )` so activating the free plugin while PlanIt Event Manager Premium is already active no longer fatals (the free activation hook still loads this file; the class may already be registered by Premium’s copy under a different path).
+
+= 1.0.8 =
+* JSON-LD Event schema and Open Graph / Twitter tags on single event pages (optional under Events &gt; Settings).
+* Public iCal feed URL for “subscribe” to upcoming events; optional `twec_event_category` filter (documented on settings).
+* Block editor: “PlanIt Calendar” and “PlanIt Event List” dynamic blocks, plus a block pattern (heading + calendar).
+* REST: `planit_event` object on `wp/v2/twec_event` and collection args `twec_after` / `twec_before` (see REST-API.md in the plugin).
+* Dashboard widget: events in the next 7 days. Onboarding checklist on the Dashboard (dismissible). “Duplicate” row action for events. Print stylesheet tweaks for calendar and event pages.
+
+= 1.0.7 =
+* Fix companion detection: the premium plugin’s main file is `planit-event-manager-premium.php` (not `planit-event-manager.php`). The free package now checks the correct `active_plugins` basename so, when premium is active, the free runtime is skipped and duplicate `TWEC_*` class fatals do not occur.
+
+= 1.0.6 =
+* Prevent fatal redeclaration of `TWEC` if PlanIt Event Manager Premium loads first (or both class files are included): `class TWEC` is only declared if not already defined, and the free main file bails if `class_exists( 'TWEC' )` before including `class-twec.php`.
+
+= 1.0.5 =
+* Fix fatal “Cannot redeclare class TWEC” when activating PlanIt Event Manager Premium while the free plugin is already active: the free bootstrap is skipped during that activation request (GET/POST bulk, and basic WP-CLI).
+
+= 1.0.4 =
+* Free build no longer defines shared TWEC_PLUGIN_DIR / TWEC_VERSION; it uses PLANIT_EVENT_MANAGER_* only. This allows PlanIt Event Manager Premium to load its own `includes/twec-functions.php` when the free plugin is already active (fixes a fatal “failed to open stream” on premium activation).
+
+= 1.0.3 =
+* When PlanIt Event Manager Premium is active, the free plugin stays activated but does not load a second copy of the calendar (avoids duplicate admin menus and PHP errors). A short notice can appear on the Plugins screen.
+* New constants: PLANIT_EVENT_MANAGER_VERSION, PLANIT_EVENT_MANAGER_DIR, and related, always defined for activation hooks.
+
+= 1.0.2 =
+* Tested with WordPress 6.9.4
+* Updated live preview blueprint for WordPress 6.9.4
+* Added review request notice - asks users for feedback after 7 days of usage
+* AJAX-based dismissal with Yes, No/Support, and Dismiss options
+
+= 1.0.1 =
+* Tested with WordPress 6.9.1
+* Blueprint preview link updated to use GitHub raw URL for improved reliability
+
+= 1.0.0 =
+* Initial release of the PlanIt Event Manager event calendar
+* Event calendar views: Day and Month calendar views (Week, Year, Photo, Map views available in Premium)
+* Event calendar list view with pagination
+* Venue and organizer management for your event calendar
+* Event categories and tags for event calendar organization
+* Google Maps integration for event calendar (requires API key)
+* iCal and Google Calendar export from your event calendar
+* Event calendar widget support: Upcoming Events widget
+* Event calendar shortcodes: [twec_calendar] and [twec_list]
+* Hide past events option for your event calendar
+* Responsive event calendar design for all devices
+* Security: Proper nonce verification and capability checks
+* Security: All output properly escaped to prevent XSS
+* Performance: Optimized database queries for better event calendar performance
+* Performance: Efficient meta_query usage with DATE type comparisons

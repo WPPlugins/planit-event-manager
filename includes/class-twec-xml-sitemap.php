@@ -151,7 +151,7 @@ class TWEC_Xml_Sitemap {
 		if ( ! function_exists( 'wp_sitemaps_get_server' ) ) {
 			return false;
 		}
-		return (bool) apply_filters( 'wp_sitemaps_enabled', true );
+		return (bool) apply_filters( 'wp_sitemaps_enabled', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WordPress filter; applied, not declared.
 	}
 
 	/**

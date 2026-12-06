@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! class_exists( 'TWEC_RRule_Expand' ) ) {
-	$_dir = defined( 'PLANIT_EVENT_MANAGER_DIR' ) ? PLANIT_EVENT_MANAGER_DIR : ( defined( 'TWEC_PLUGIN_DIR' ) ? TWEC_PLUGIN_DIR : '' );
-	if ( $_dir && is_readable( $_dir . 'includes/twec-rrule.php' ) ) {
-		require_once $_dir . 'includes/twec-rrule.php';
+	$twec_rrule_dir = defined( 'PLANIT_EVENT_MANAGER_DIR' ) ? PLANIT_EVENT_MANAGER_DIR : ( defined( 'TWEC_PLUGIN_DIR' ) ? TWEC_PLUGIN_DIR : '' );
+	if ( $twec_rrule_dir && is_readable( $twec_rrule_dir . 'includes/twec-rrule.php' ) ) {
+		require_once $twec_rrule_dir . 'includes/twec-rrule.php';
 	}
 }
 
@@ -172,15 +172,15 @@ class TWEC_Recurring {
 			return;
 		}
 
-		$is_recurring = isset( $_POST['twec_is_recurring'] ) ? '1' : '0';
+		$is_recurring = isset( $_POST['twec_is_recurring'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		update_post_meta( $post_id, '_twec_is_recurring', $is_recurring );
 
 		if ( $is_recurring ) {
-			$adv             = isset( $_POST['twec_recurrence_advanced'] ) ? '1' : '0';
+			$adv             = isset( $_POST['twec_recurrence_advanced'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			$prev_rrule_meta = (string) get_post_meta( $post_id, '_twec_recurrence_rrule', true );
 			$prev_ex_meta    = (string) get_post_meta( $post_id, '_twec_recurrence_exdates', true );
-			$incoming_rrule  = isset( $_POST['twec_recurrence_rrule'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_recurrence_rrule'] ) ) : '';
-			$incoming_ex     = isset( $_POST['twec_recurrence_exdates'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_recurrence_exdates'] ) ) : '';
+			$incoming_rrule  = isset( $_POST['twec_recurrence_rrule'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_recurrence_rrule'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			$incoming_ex     = isset( $_POST['twec_recurrence_exdates'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_recurrence_exdates'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 
 			update_post_meta( $post_id, '_twec_recurrence_advanced', $adv );
 			if ( '1' === $adv ) {
@@ -209,21 +209,21 @@ class TWEC_Recurring {
 				delete_post_meta( $post_id, '_twec_recurrence_rrule' );
 				delete_post_meta( $post_id, '_twec_recurrence_exdates' );
 			}
-			if ( isset( $_POST['twec_recurrence_type'] ) ) {
-				update_post_meta( $post_id, '_twec_recurrence_type', sanitize_text_field( wp_unslash( $_POST['twec_recurrence_type'] ) ) );
+			if ( isset( $_POST['twec_recurrence_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+				update_post_meta( $post_id, '_twec_recurrence_type', sanitize_text_field( wp_unslash( $_POST['twec_recurrence_type'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			}
-			if ( isset( $_POST['twec_recurrence_interval'] ) ) {
-				update_post_meta( $post_id, '_twec_recurrence_interval', intval( wp_unslash( $_POST['twec_recurrence_interval'] ) ) );
+			if ( isset( $_POST['twec_recurrence_interval'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+				update_post_meta( $post_id, '_twec_recurrence_interval', intval( wp_unslash( $_POST['twec_recurrence_interval'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			}
-			$recurrence_end = isset( $_POST['twec_recurrence_end'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_recurrence_end'] ) ) : '';
+			$recurrence_end = isset( $_POST['twec_recurrence_end'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_recurrence_end'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			if ( 'date' === $recurrence_end ) {
-				if ( isset( $_POST['twec_recurrence_end_date'] ) ) {
-					update_post_meta( $post_id, '_twec_recurrence_end_date', sanitize_text_field( wp_unslash( $_POST['twec_recurrence_end_date'] ) ) );
+				if ( isset( $_POST['twec_recurrence_end_date'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+					update_post_meta( $post_id, '_twec_recurrence_end_date', sanitize_text_field( wp_unslash( $_POST['twec_recurrence_end_date'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 				}
 				delete_post_meta( $post_id, '_twec_recurrence_count' );
 			} elseif ( 'count' === $recurrence_end ) {
-				if ( isset( $_POST['twec_recurrence_count'] ) ) {
-					update_post_meta( $post_id, '_twec_recurrence_count', absint( wp_unslash( $_POST['twec_recurrence_count'] ) ) );
+				if ( isset( $_POST['twec_recurrence_count'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+					update_post_meta( $post_id, '_twec_recurrence_count', absint( wp_unslash( $_POST['twec_recurrence_count'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 				}
 				delete_post_meta( $post_id, '_twec_recurrence_end_date' );
 			}

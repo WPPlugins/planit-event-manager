@@ -15,8 +15,8 @@ if ( ! current_user_can( 'manage_woocommerce' ) ) {
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Partial scope.
 
-if ( isset( $_GET['twec_export'] ) && 'csv' === sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) ) {
-	$eid_export = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0;
+if ( isset( $_GET['twec_export'] ) && 'csv' === sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Export gate and event ID are needed to build the nonce action; verified by twec_verify_get_nonce_or_die() below.
+	$eid_export = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Export gate and event ID are needed to build the nonce action; verified by twec_verify_get_nonce_or_die() below.
 	// Nonce name bound to event id for tighter scope.
 	twec_verify_get_nonce_or_die( 'twec_wc_export_' . $eid_export );
 	if ( class_exists( 'TWEC_WooCommerce', false ) ) {
@@ -27,7 +27,7 @@ if ( isset( $_GET['twec_export'] ) && 'csv' === sanitize_text_field( wp_unslash(
 
 $events = planit_event_manager_get_wc_ticket_event_choices();
 
-$selected = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0;
+$selected = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only event filter on a capability-gated screen.
 $orders   = array();
 if ( $selected > 0 && class_exists( 'TWEC_WooCommerce', false ) ) {
 	$orders = TWEC_WooCommerce::get_orders_for_event_ticket_product( $selected );

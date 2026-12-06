@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 require_once PLANIT_EVENT_MANAGER_DIR . 'admin/class-twec-payment-log-list-table.php';
 
 $payment_id = isset( $_GET['payment_id'] ) ? absint( wp_unslash( $_GET['payment_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended

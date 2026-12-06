@@ -182,7 +182,7 @@ class TWEC_Admin_Event_List {
 		if ( ! isset( $_GET[ $param ] ) ) {
 			return '';
 		}
-		return self::sanitize_ymd( sanitize_text_field( wp_unslash( $_GET[ $param ] ) ) );
+		return self::sanitize_ymd( sanitize_text_field( wp_unslash( $_GET[ $param ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter.
 	}
 
 	/**

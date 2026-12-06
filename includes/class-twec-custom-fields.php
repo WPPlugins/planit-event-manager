@@ -189,7 +189,7 @@ class TWEC_Custom_Fields {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified earlier in function
 		if ( isset( $_POST['twec_custom_fields'] ) && is_array( $_POST['twec_custom_fields'] ) ) {
-			$post_fields = wp_unslash( $_POST['twec_custom_fields'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below
+			$post_fields = wp_unslash( $_POST['twec_custom_fields'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Sanitized below
 			$config      = get_option( 'twec_custom_fields_config', array() );
 
 			$existing = get_post_meta( $post_id, '_twec_custom_fields', true );

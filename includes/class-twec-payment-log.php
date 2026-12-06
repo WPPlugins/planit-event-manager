@@ -80,6 +80,66 @@ class TWEC_Payment_Log {
 	}
 
 	/**
+	 * Insert a payment row from any source (companion plugins, imports) without a gateway session object.
+	 *
+	 * Idempotent: a repeated `gateway` + `gateway_ref` pair returns the existing row ID.
+	 *
+	 * @param array<string,mixed> $row {
+	 *     Row data.
+	 *
+	 *     @type int             $event_id         Event post ID (required).
+	 *     @type string          $gateway          Gateway slug, e.g. `twtk-stripe` (required).
+	 *     @type string          $gateway_ref      Unique gateway reference, e.g. a payment intent ID (required).
+	 *     @type int             $amount_minor     Amount in minor units.
+	 *     @type string          $currency         Currency code.
+	 *     @type string          $paid_at_gmt      `Y-m-d H:i:s` in GMT. Defaults to now.
+	 *     @type string          $buyer_email      Buyer email.
+	 *     @type string          $buyer_name       Buyer name.
+	 *     @type int             $wp_user_id       WordPress user ID.
+	 *     @type string|array    $raw_payload_json JSON string, or an array that is JSON-encoded.
+	 * }
+	 * @return int|false Row ID, or false when required fields are missing or the insert fails.
+	 */
+	public static function insert( array $row ) {
+		$event_id    = isset( $row['event_id'] ) ? absint( $row['event_id'] ) : 0;
+		$gateway     = isset( $row['gateway'] ) ? sanitize_key( (string) $row['gateway'] ) : '';
+		$gateway_ref = isset( $row['gateway_ref'] ) ? trim( (string) $row['gateway_ref'] ) : '';
+		if ( $event_id < 1 || '' === $gateway || '' === $gateway_ref ) {
+			return false;
+		}
+
+		$payload = $row['raw_payload_json'] ?? '';
+		if ( is_array( $payload ) ) {
+			$payload = (string) wp_json_encode( $payload );
+		}
+
+		$now  = gmdate( 'Y-m-d H:i:s' );
+		$data = array(
+			'event_id'         => $event_id,
+			'gateway'          => $gateway,
+			'gateway_ref'      => $gateway_ref,
+			'amount_minor'     => isset( $row['amount_minor'] ) ? max( 0, (int) $row['amount_minor'] ) : 0,
+			'currency'         => isset( $row['currency'] ) ? strtolower( sanitize_text_field( (string) $row['currency'] ) ) : '',
+			'paid_at_gmt'      => isset( $row['paid_at_gmt'] ) && '' !== (string) $row['paid_at_gmt'] ? sanitize_text_field( (string) $row['paid_at_gmt'] ) : $now,
+			'buyer_email'      => isset( $row['buyer_email'] ) ? sanitize_email( (string) $row['buyer_email'] ) : '',
+			'buyer_name'       => isset( $row['buyer_name'] ) ? sanitize_text_field( (string) $row['buyer_name'] ) : '',
+			'wp_user_id'       => isset( $row['wp_user_id'] ) ? absint( $row['wp_user_id'] ) : 0,
+			'raw_payload_json' => (string) $payload,
+			'created_gmt'      => $now,
+		);
+
+		/**
+		 * Filters a payment log row passed to TWEC_Payment_Log::insert() before it is stored.
+		 *
+		 * @param array<string,mixed> $data Normalised row.
+		 * @param array<string,mixed> $row  Row as supplied by the caller.
+		 */
+		$data = apply_filters( 'twec_payment_log_insert_row', $data, $row );
+
+		return self::insert_row( $data );
+	}
+
+	/**
 	 * @param int   $event_id Event post ID.
 	 * @param array $session  Stripe Checkout Session object.
 	 * @return int|false Insert ID or false.
@@ -310,8 +370,8 @@ class TWEC_Payment_Log {
 	private static function insert_row( array $row ) {
 		global $wpdb;
 
-		$table = self::table_name();
-		$ok    = $wpdb->insert(
+		$table = esc_sql( self::table_name() );
+		$ok    = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom payment log table.
 			$table,
 			array(
 				'event_id'         => (int) $row['event_id'],
@@ -349,10 +409,11 @@ class TWEC_Payment_Log {
 	public static function get_id_by_gateway_ref( $gateway, $ref ) {
 		global $wpdb;
 
-		$table = self::table_name();
-		$id    = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT id FROM {$table} WHERE gateway = %s AND gateway_ref = %s LIMIT 1",
+		$table = esc_sql( self::table_name() );
+		$sql   = "SELECT id FROM {$table} WHERE gateway = %s AND gateway_ref = %s LIMIT 1";
+		$id    = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom payment log table; lookup must be live.
+			$wpdb->prepare( // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is a prefixed, escaped identifier.
+				$sql, // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed SQL string with placeholders; table is escaped.
 				sanitize_key( $gateway ),
 				substr( (string) $ref, 0, 255 )
 			)
@@ -373,8 +434,9 @@ class TWEC_Payment_Log {
 			return null;
 		}
 
-		$table = self::table_name();
-		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		$table = esc_sql( self::table_name() );
+		$sql   = "SELECT * FROM {$table} WHERE id = %d";
+		$row   = $wpdb->get_row( $wpdb->prepare( $sql, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom payment log table; escaped, prefixed identifier.
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -388,7 +450,7 @@ class TWEC_Payment_Log {
 	public static function query( array $args ) {
 		global $wpdb;
 
-		$table    = self::table_name();
+		$table    = esc_sql( self::table_name() );
 		$per_page = isset( $args['per_page'] ) ? max( 1, (int) $args['per_page'] ) : 20;
 		$page     = isset( $args['paged'] ) ? max( 1, (int) $args['paged'] ) : 1;
 		$offset   = ( $page - 1 ) * $per_page;
@@ -422,24 +484,18 @@ class TWEC_Payment_Log {
 
 		$where_sql = implode( ' AND ', $where );
 
+		$count_sql = "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}";
+		$list_sql  = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY paid_at_gmt DESC LIMIT %d OFFSET %d";
+		$list_args = array_merge( $params, array( $per_page, $offset ) );
+
 		if ( ! empty( $params ) ) {
-			$count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}", ...$params );
-			$list_sql  = $wpdb->prepare(
-				"SELECT * FROM {$table} WHERE {$where_sql} ORDER BY paid_at_gmt DESC LIMIT %d OFFSET %d",
-				...array_merge( $params, array( $per_page, $offset ) )
-			);
-		} else {
-			$count_sql = "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}";
-			$list_sql  = $wpdb->prepare(
-				"SELECT * FROM {$table} WHERE {$where_sql} ORDER BY paid_at_gmt DESC LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
-			);
+			$count_sql = $wpdb->prepare( $count_sql, $params ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $where_sql holds only fixed fragments with %s/%d placeholders; table is escaped.
 		}
+		$list_sql = $wpdb->prepare( $list_sql, $list_args ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Same fixed fragments; values bound here.
 
-		$total = (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Built with prepare when placeholders exist.
+		$total = (int) $wpdb->get_var( $count_sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above when placeholders exist.
 
-		$items = $wpdb->get_results( $list_sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$items = $wpdb->get_results( $list_sql, ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
 
 		return array(
 			'items' => is_array( $items ) ? $items : array(),
@@ -466,10 +522,10 @@ class TWEC_Payment_Log {
 			$months = 24;
 		}
 
-		$table       = self::table_name();
+		$table       = esc_sql( self::table_name() );
 		$month_start = gmdate( 'Y-m-01 00:00:00', strtotime( '-' . ( $months - 1 ) . ' months', strtotime( gmdate( 'Y-m-01 00:00:00' ) ) ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Static table identifier.
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Escaped, prefixed table identifier.
 		$sql = $wpdb->prepare(
 			"SELECT DATE_FORMAT(paid_at_gmt, '%%Y-%%m') AS ym,
 				gateway,
@@ -482,8 +538,9 @@ class TWEC_Payment_Log {
 				ORDER BY ym DESC",
 			$month_start
 		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built with $wpdb->prepare() immediately above.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $sql is built with $wpdb->prepare() immediately above.
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
@@ -528,7 +585,7 @@ class TWEC_Payment_Log {
 			);
 		}
 
-		$table = self::table_name();
+		$table = esc_sql( self::table_name() );
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Custom payment table; name from helper; dynamic SQL.
 		$count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE LOWER(buyer_email) = LOWER(%s)", $email );
@@ -563,7 +620,7 @@ class TWEC_Payment_Log {
 			return 0;
 		}
 
-		$table = self::table_name();
+		$table = esc_sql( self::table_name() );
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Custom payment table; name from helper.
 		$sql = $wpdb->prepare( "DELETE FROM {$table} WHERE LOWER(buyer_email) = LOWER(%s)", $email );

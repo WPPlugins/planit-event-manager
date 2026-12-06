@@ -93,7 +93,7 @@ class TWEC_Pro_Features {
 			return;
 		}
 
-		$is_featured = isset( $_POST['twec_is_featured'] ) ? '1' : '0';
+		$is_featured = isset( $_POST['twec_is_featured'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		update_post_meta( $post_id, '_twec_is_featured', $is_featured );
 	}
 

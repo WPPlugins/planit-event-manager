@@ -217,7 +217,7 @@ class TWEC_Reminders {
 				'no_found_rows'          => true,
 				'update_post_meta_cache' => true,
 				'update_post_term_cache' => false,
-				'meta_query'             => array(
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded query (200 rows) over a date window.
 					array(
 						'key'     => '_twec_event_start_date',
 						'value'   => array( $min_s, $max_s ),
@@ -465,7 +465,7 @@ class TWEC_Reminders {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- HMAC + JSON verify; not stored.
-		$raw = isset( $_GET[ self::QUERY_ARG ] ) ? (string) wp_unslash( $_GET[ self::QUERY_ARG ] ) : '';
+		$raw = isset( $_GET[ self::QUERY_ARG ] ) ? (string) wp_unslash( $_GET[ self::QUERY_ARG ] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Recommended -- Public one-click unsubscribe; token is HMAC-verified.
 		if ( '' === $raw ) {
 			return;
 		}

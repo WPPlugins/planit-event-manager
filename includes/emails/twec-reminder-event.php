@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 /* translators: %s: event title */
 $heading = sprintf( __( 'Reminder: %s', 'planit-event-manager' ), is_string( $title ) ? $title : '' );
 /* translators: %s: local datetime */

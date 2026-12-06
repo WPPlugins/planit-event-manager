@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 if ( ! class_exists( 'TWEC_Xml_Sitemap', false ) ) {
 	return;
 }

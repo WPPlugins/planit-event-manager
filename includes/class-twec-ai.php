@@ -358,7 +358,7 @@ class TWEC_AI {
 	 */
 	private static function get_editor_post_id() {
 		if ( isset( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Editor screen context only.
-			$from_get = absint( wp_unslash( $_GET['post'] ) );
+			$from_get = absint( wp_unslash( $_GET['post'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Editor screen context only.
 			if ( $from_get > 0 ) {
 				return $from_get;
 			}
@@ -545,7 +545,7 @@ class TWEC_AI {
 		$post_type = '';
 		$post_id   = 0;
 		if ( isset( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Editor screen context only.
-			$post_id = absint( wp_unslash( $_GET['post'] ) );
+			$post_id = absint( wp_unslash( $_GET['post'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Editor screen context only.
 		}
 		if ( $post_id > 0 ) {
 			$post_type = (string) get_post_type( $post_id );

@@ -461,15 +461,15 @@ class TWEC_Meta_Boxes {
 			return;
 		}
 
-		$all_day_flag = isset( $_POST['twec_all_day'] ) ? '1' : '0';
+		$all_day_flag = isset( $_POST['twec_all_day'] ) ? '1' : '0'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 
-		if ( isset( $_POST['twec_start_date'] ) && isset( $_POST['twec_end_date'] ) && class_exists( 'TWEC_Event_Datetime', false ) ) {
-			$start_date = sanitize_text_field( wp_unslash( $_POST['twec_start_date'] ) );
-			$end_date   = sanitize_text_field( wp_unslash( $_POST['twec_end_date'] ) );
+		if ( isset( $_POST['twec_start_date'] ) && isset( $_POST['twec_end_date'] ) && class_exists( 'TWEC_Event_Datetime', false ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			$start_date = sanitize_text_field( wp_unslash( $_POST['twec_start_date'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			$end_date   = sanitize_text_field( wp_unslash( $_POST['twec_end_date'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below via sanitize_text_field.
-			$start_time_raw = isset( $_POST['twec_start_time'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_start_time'] ) ) : '';
+			$start_time_raw = isset( $_POST['twec_start_time'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_start_time'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			$end_time_raw = isset( $_POST['twec_end_time'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_end_time'] ) ) : '';
+			$end_time_raw = isset( $_POST['twec_end_time'] ) ? sanitize_text_field( wp_unslash( $_POST['twec_end_time'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 
 			$built = TWEC_Event_Datetime::validate_and_build_storage(
 				'1' === $all_day_flag,
@@ -496,33 +496,33 @@ class TWEC_Meta_Boxes {
 			update_post_meta( $post_id, '_twec_event_end_time', $built['end_t'] );
 		}
 
-		if ( isset( $_POST['twec_venue'] ) ) {
-			update_post_meta( $post_id, '_twec_event_venue', absint( wp_unslash( $_POST['twec_venue'] ) ) );
+		if ( isset( $_POST['twec_venue'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			update_post_meta( $post_id, '_twec_event_venue', absint( wp_unslash( $_POST['twec_venue'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		}
 
-		if ( isset( $_POST['twec_organizer'] ) ) {
-			update_post_meta( $post_id, '_twec_event_organizer', absint( wp_unslash( $_POST['twec_organizer'] ) ) );
+		if ( isset( $_POST['twec_organizer'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			update_post_meta( $post_id, '_twec_event_organizer', absint( wp_unslash( $_POST['twec_organizer'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		}
 
-		if ( isset( $_POST['twec_event_attendance'] ) ) {
-			$at = sanitize_text_field( wp_unslash( $_POST['twec_event_attendance'] ) );
+		if ( isset( $_POST['twec_event_attendance'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			$at = sanitize_text_field( wp_unslash( $_POST['twec_event_attendance'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			if ( in_array( $at, array( 'in_person', 'online', 'mixed' ), true ) ) {
 				update_post_meta( $post_id, '_twec_event_attendance', $at );
 			}
 		}
 
-		$vurl = isset( $_POST['twec_event_virtual_url'] ) ? esc_url_raw( wp_unslash( $_POST['twec_event_virtual_url'] ) ) : '';
+		$vurl = isset( $_POST['twec_event_virtual_url'] ) ? esc_url_raw( wp_unslash( $_POST['twec_event_virtual_url'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		update_post_meta( $post_id, '_twec_event_virtual_url', $vurl );
 
 		// Event cost, website, timezone (shown when licensed; premium bundle meta save may not run if TWEC was loaded from this plugin first).
-		if ( TWEC_Premium::is_available( 'event_cost' ) && isset( $_POST['twec_event_cost'] ) ) {
-			update_post_meta( $post_id, '_twec_event_cost', sanitize_text_field( wp_unslash( $_POST['twec_event_cost'] ) ) );
+		if ( TWEC_Premium::is_available( 'event_cost' ) && isset( $_POST['twec_event_cost'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			update_post_meta( $post_id, '_twec_event_cost', sanitize_text_field( wp_unslash( $_POST['twec_event_cost'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		}
-		if ( TWEC_Premium::is_available( 'event_website' ) && isset( $_POST['twec_event_website'] ) ) {
-			update_post_meta( $post_id, '_twec_event_website', esc_url_raw( wp_unslash( $_POST['twec_event_website'] ) ) );
+		if ( TWEC_Premium::is_available( 'event_website' ) && isset( $_POST['twec_event_website'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			update_post_meta( $post_id, '_twec_event_website', esc_url_raw( wp_unslash( $_POST['twec_event_website'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		}
-		if ( TWEC_Premium::is_available( 'event_timezone' ) && isset( $_POST['twec_event_timezone'] ) ) {
-			$tz_raw = sanitize_text_field( wp_unslash( $_POST['twec_event_timezone'] ) );
+		if ( TWEC_Premium::is_available( 'event_timezone' ) && isset( $_POST['twec_event_timezone'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			$tz_raw = sanitize_text_field( wp_unslash( $_POST['twec_event_timezone'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			if ( '' === $tz_raw ) {
 				delete_post_meta( $post_id, '_twec_event_timezone' );
 			} elseif ( in_array( $tz_raw, planit_event_manager_get_timezone_identifiers(), true ) ) {
@@ -636,8 +636,8 @@ class TWEC_Meta_Boxes {
 
 		$fields = array( 'address', 'city', 'state', 'zip', 'country', 'phone', 'website', 'latitude', 'longitude' );
 		foreach ( $fields as $field ) {
-			if ( isset( $_POST[ 'twec_venue_' . $field ] ) ) {
-				update_post_meta( $post_id, '_twec_venue_' . $field, sanitize_text_field( wp_unslash( $_POST[ 'twec_venue_' . $field ] ) ) );
+			if ( isset( $_POST[ 'twec_venue_' . $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+				update_post_meta( $post_id, '_twec_venue_' . $field, sanitize_text_field( wp_unslash( $_POST[ 'twec_venue_' . $field ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			}
 		}
 	}
@@ -666,8 +666,8 @@ class TWEC_Meta_Boxes {
 
 		$fields = array( 'phone', 'email', 'website' );
 		foreach ( $fields as $field ) {
-			if ( isset( $_POST[ 'twec_organizer_' . $field ] ) ) {
-				update_post_meta( $post_id, '_twec_organizer_' . $field, sanitize_text_field( wp_unslash( $_POST[ 'twec_organizer_' . $field ] ) ) );
+			if ( isset( $_POST[ 'twec_organizer_' . $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+				update_post_meta( $post_id, '_twec_organizer_' . $field, sanitize_text_field( wp_unslash( $_POST[ 'twec_organizer_' . $field ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 			}
 		}
 	}

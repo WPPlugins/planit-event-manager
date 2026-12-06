@@ -387,7 +387,7 @@ class TWEC_Abilities {
 			),
 		);
 		if ( '' !== $cat ) {
-			$args['tax_query'] = array(
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Bounded query filtered by event category.
 				array(
 					'taxonomy' => 'twec_event_category',
 					'field'    => 'slug',

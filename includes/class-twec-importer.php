@@ -65,7 +65,7 @@ class TWEC_Importer {
 	 */
 	public function handle_imports() {
 		// Check if this is an import request before processing.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Early return check, nonce verified below
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Early return check, nonce verified below
 		if ( ! isset( $_POST['twec_import_action'] ) ) {
 			return;
 		}
@@ -83,7 +83,7 @@ class TWEC_Importer {
 			wp_die( esc_html__( 'You do not have permission to perform this action.', 'planit-event-manager' ) );
 		}
 
-		$action = sanitize_text_field( wp_unslash( $_POST['twec_import_action'] ) );
+		$action = sanitize_text_field( wp_unslash( $_POST['twec_import_action'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above by twec_verify_post_nonce_or_die().
 
 		switch ( $action ) {
 			case 'import_tec':

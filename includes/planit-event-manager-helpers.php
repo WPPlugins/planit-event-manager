@@ -171,7 +171,7 @@ function planit_event_manager_get_dashboard_week_events() {
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded widget query; cached 15 minutes.
 			'meta_key'               => '_twec_event_start_date',
 			'meta_type'              => 'DATETIME',
-			'meta_query'             => array(
+			'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded widget query; cached 15 minutes.
 				'relation' => 'AND',
 				array(
 					'key'     => '_twec_event_start_date',

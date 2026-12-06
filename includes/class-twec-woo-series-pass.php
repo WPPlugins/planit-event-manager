@@ -178,7 +178,7 @@ class TWEC_Woo_Series_Pass {
 
 		$term_ids = array();
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each ID is cast with absint().
-		$posted_terms = isset( $_POST['twec_pass_series_terms'] ) ? wp_unslash( $_POST['twec_pass_series_terms'] ) : array();
+		$posted_terms = isset( $_POST['twec_pass_series_terms'] ) ? wp_unslash( $_POST['twec_pass_series_terms'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		$posted_terms = is_array( $posted_terms ) ? $posted_terms : array();
 		if ( taxonomy_exists( 'twec_event_series' ) && ! empty( $posted_terms ) ) {
 			foreach ( $posted_terms as $raw_tid ) {
@@ -202,7 +202,7 @@ class TWEC_Woo_Series_Pass {
 			delete_post_meta( $pid, self::META_SERIES_TERM );
 		}
 
-		$event_body = isset( $_POST['twec_pass_event_ids'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_pass_event_ids'] ) ) : '';
+		$event_body = isset( $_POST['twec_pass_event_ids'] ) ? sanitize_textarea_field( wp_unslash( $_POST['twec_pass_event_ids'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		$event_ids  = self::parse_event_id_list( $event_body );
 		if ( ! empty( $event_ids ) ) {
 			update_post_meta( $pid, self::META_EVENT_IDS, wp_json_encode( $event_ids ) );

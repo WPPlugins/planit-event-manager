@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 $settings = (array) get_option( 'twec_settings', array() );
 if ( class_exists( 'TWEC_Email_Templates', false ) ) {
 	$settings = TWEC_Email_Templates::merged_email_settings( $settings );

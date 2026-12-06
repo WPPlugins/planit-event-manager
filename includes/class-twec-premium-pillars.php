@@ -805,8 +805,8 @@ class TWEC_Premium_Pillars {
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-		if ( isset( $_POST['twec_event_capacity'] ) ) {
-			update_post_meta( $post_id, '_twec_event_capacity', max( 0, absint( wp_unslash( $_POST['twec_event_capacity'] ) ) ) );
+		if ( isset( $_POST['twec_event_capacity'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
+			update_post_meta( $post_id, '_twec_event_capacity', max( 0, absint( wp_unslash( $_POST['twec_event_capacity'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified at the top of this function by twec_verify_post_nonce_field().
 		}
 
 		self::maybe_promote_waitlist_for_event( (int) $post_id );
@@ -932,7 +932,7 @@ class TWEC_Premium_Pillars {
 			wp_die( esc_html__( 'Premium license required.', 'planit-event-manager' ) );
 		}
 
-		if ( ! isset( $_GET['event_id'] ) ) {
+		if ( ! isset( $_GET['event_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Existence check only; the nonce is verified below.
 			wp_die( esc_html__( 'Invalid request.', 'planit-event-manager' ) );
 		}
 
@@ -1062,6 +1062,15 @@ class TWEC_Premium_Pillars {
 		 * Fires once a validated RSVP check-in succeeds.
 		 */
 		do_action( 'twec_rsvp_checkin_verified', $event_id, $email );
+
+		/**
+		 * Fires after any successful check-in, for unified live counts.
+		 *
+		 * @param int                 $event_id Event ID.
+		 * @param string              $source   Check-in source: `rsvp`.
+		 * @param array<string,mixed> $payload  Details such as the attendee email.
+		 */
+		do_action( 'twec_checkin_recorded', $event_id, 'rsvp', array( 'email' => $email ) );
 
 		return new WP_REST_Response(
 			array(

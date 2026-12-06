@@ -49,9 +49,9 @@ class TWEC_Admin {
 		} elseif ( is_string( $post_type ) && '' !== $post_type ) {
 			$ptype = $post_type;
 		} elseif ( isset( $_GET['post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
-			$ptype = sanitize_key( wp_unslash( $_GET['post_type'] ) );
+			$ptype = sanitize_key( wp_unslash( $_GET['post_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
 		} elseif ( isset( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
-			$edit_id = absint( wp_unslash( $_GET['post'] ) );
+			$edit_id = absint( wp_unslash( $_GET['post'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin script routing only (no privileged action).
 			$edited  = $edit_id ? get_post_type( $edit_id ) : '';
 			if ( is_string( $edited ) && '' !== $edited ) {
 				$ptype = $edited;
@@ -326,7 +326,7 @@ class TWEC_Admin {
 		add_filter(
 			'option_page_capability_twec_settings_group',
 			function ( $required ) {
-				// phpcs:ignore WordPress.Security.NonceVerification.Missed -- options.php verifies nonce before capability filter runs.
+				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- options.php verifies nonce before capability filter runs.
 				if ( isset( $_POST['twec_settings']['_twec_emails_form'] ) ) {
 					return apply_filters( 'twec_manage_emails_cap', is_string( $required ) ? $required : 'manage_options' );
 				}
@@ -944,10 +944,10 @@ class TWEC_Admin {
 	 * @return void
 	 */
 	public function handle_event_duplicate() {
-		if ( ! isset( $_GET['twec_duplicate'] ) || ! is_admin() ) {
+		if ( ! isset( $_GET['twec_duplicate'] ) || ! is_admin() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read before the nonce check; nonce verified below by twec_verify_get_nonce_or_die().
 			return;
 		}
-		$id = absint( wp_unslash( $_GET['twec_duplicate'] ) );
+		$id = absint( wp_unslash( $_GET['twec_duplicate'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read before the nonce check; nonce verified below by twec_verify_get_nonce_or_die().
 		if ( ! $id ) {
 			wp_die( esc_html__( 'Invalid event.', 'planit-event-manager' ), esc_html__( 'Duplicate event', 'planit-event-manager' ), array( 'response' => 403 ) );
 		}

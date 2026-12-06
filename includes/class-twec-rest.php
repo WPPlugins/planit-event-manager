@@ -679,7 +679,7 @@ class TWEC_REST {
 			$meta_query['relation'] = 'AND';
 		}
 
-		$args['meta_query'] = $meta_query;
+		$args['meta_query'] = $meta_query; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Meta filters requested via the REST collection parameters.
 		return $args;
 	}
 }

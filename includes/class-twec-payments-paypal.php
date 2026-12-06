@@ -627,7 +627,7 @@ class TWEC_Payments_PayPal {
 			}
 		}
 		$key = 'HTTP_' . strtoupper( str_replace( '-', '_', $hyp ) );
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- PayPal signature headers, read only.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PayPal signature headers must reach the verifier byte-exact; they are only compared or sent to PayPal, never stored or output.
 		return isset( $_SERVER[ $key ] ) ? (string) wp_unslash( $_SERVER[ $key ] ) : '';
 	}
 

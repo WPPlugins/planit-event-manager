@@ -87,6 +87,16 @@ get_header();
 						echo TWEC_WooCommerce::get_list_ticket_cta_html( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method returns escaped HTML.
 					}
 					?>
+					<?php
+					/**
+					 * Filters extra call-to-action HTML for an event (e.g. a companion ticketing widget).
+					 *
+					 * @param string $html     CTA HTML. Default empty.
+					 * @param int    $event_id Event post ID.
+					 * @param string $context  Where it renders: `single` or `list`.
+					 */
+					echo wp_kses_post( (string) apply_filters( 'twec_event_cta_html', '', get_the_ID(), 'single' ) );
+					?>
 					
 					<?php if ( $event_website ) : ?>
 						<div class="twec-event-website">

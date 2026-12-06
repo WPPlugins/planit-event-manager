@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 $post_id   = isset( $post ) && $post instanceof WP_Post ? (int) $post->ID : 0;
 $post_type = isset( $post ) && $post instanceof WP_Post ? (string) $post->post_type : '';
 $endpoint  = 'twec_venue' === $post_type ? 'venue-description' : 'organizer-bio';

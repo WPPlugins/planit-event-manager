@@ -9,6 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template partial: included from inside a function, so these variables are local, not global.
+
 $upgrade = class_exists( 'TWEC_Premium', false ) ? TWEC_Premium::UPGRADE_URL : '#';
 ?>
 <div class="notice notice-warning twec-docs-premium-banner">

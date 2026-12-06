@@ -1348,7 +1348,7 @@ class TWEC_Public {
 				'post_type'              => 'twec_event',
 				'posts_per_page'         => -1,
 				'post_status'            => 'publish',
-				'post__not_in'           => $included_ids,
+				'post__not_in'           => $included_ids, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Bounded exclusion of IDs already collected by the primary query.
 				'update_post_meta_cache' => false,
 				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Small secondary fetch for recurring series not matched by primary DATE overlap query.
 				'meta_query'             => array(
@@ -1521,11 +1521,11 @@ class TWEC_Public {
 			'post_status'    => 'publish',
 			'posts_per_page' => 200,
 			'no_found_rows'  => true,
-			'meta_key'       => '_twec_event_start_date',
+			'meta_key'       => '_twec_event_start_date', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Bounded query (200 rows) ordered by start date.
 			'orderby'        => 'meta_value',
 			'order'          => 'ASC',
 			'meta_type'      => 'DATETIME',
-			'meta_query'     => array(
+			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded query (200 rows) filtered by end date.
 				array(
 					'key'     => '_twec_event_end_date',
 					'value'   => current_time( 'mysql' ),
@@ -1662,7 +1662,7 @@ class TWEC_Public {
 	 */
 	public function handle_ical_export() {
 		// Check if this is an export request first (handler runs on every page load via 'init' hook).
-		$export = isset( $_GET['twec_export'] ) ? sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) : '';
+		$export = isset( $_GET['twec_export'] ) ? sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Export gate; nonce verified immediately below.
 		if ( 'ical' !== $export ) {
 			return;
 		}
@@ -1671,7 +1671,7 @@ class TWEC_Public {
 
 		// Public read-only export - no permission check needed, but nonce verification is required.
 		// Access $_GET after nonce verification (WordPress.org security requirement).
-		$event_id = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0;
+		$event_id = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified above by twec_verify_get_nonce_or_die().
 		if ( ! $event_id ) {
 			return;
 		}
@@ -1730,7 +1730,7 @@ class TWEC_Public {
 	 */
 	public function handle_google_calendar_export() {
 		// Check if this is an export request first (handler runs on every page load via 'init' hook).
-		$export = isset( $_GET['twec_export'] ) ? sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) : '';
+		$export = isset( $_GET['twec_export'] ) ? sanitize_text_field( wp_unslash( $_GET['twec_export'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Export gate; nonce verified immediately below.
 		if ( 'google' !== $export ) {
 			return;
 		}
@@ -1739,7 +1739,7 @@ class TWEC_Public {
 
 		// Public read-only export - no permission check needed, but nonce verification is required.
 		// Access $_GET after nonce verification (WordPress.org security requirement).
-		$event_id = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0;
+		$event_id = isset( $_GET['event_id'] ) ? absint( wp_unslash( $_GET['event_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified above by twec_verify_get_nonce_or_die().
 		if ( ! $event_id ) {
 			return;
 		}
